@@ -1,0 +1,93 @@
+{
+  "description": "Per-seat starter API for Lab 3. Applied once per learner on the pod gateway.",
+  "tokens": [
+    "APIM_ID",
+    "SEAT",
+    "POD_PRIMARY_HOST"
+  ],
+  "items": [
+    {
+      "name": "api __SEAT__-echo",
+      "path": "/apis/__SEAT__-echo",
+      "body": {
+        "properties": {
+          "displayName": "__SEAT__ Echo",
+          "description": "Personal lab API for seat __SEAT__.",
+          "path": "__SEAT__/echo",
+          "protocols": [
+            "https"
+          ],
+          "subscriptionRequired": true
+        }
+      }
+    },
+    {
+      "name": "operation __SEAT__-echo/ok",
+      "path": "/apis/__SEAT__-echo/operations/ok",
+      "body": {
+        "properties": {
+          "displayName": "OK",
+          "method": "GET",
+          "urlTemplate": "/ok",
+          "templateParameters": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "operation __SEAT__-echo/fail",
+      "path": "/apis/__SEAT__-echo/operations/fail",
+      "body": {
+        "properties": {
+          "displayName": "Fail",
+          "method": "GET",
+          "urlTemplate": "/fail",
+          "templateParameters": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "operation __SEAT__-echo/slow",
+      "path": "/apis/__SEAT__-echo/operations/slow",
+      "body": {
+        "properties": {
+          "displayName": "Slow",
+          "method": "GET",
+          "urlTemplate": "/slow",
+          "templateParameters": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "operation __SEAT__-echo/whoami",
+      "path": "/apis/__SEAT__-echo/operations/whoami",
+      "body": {
+        "properties": {
+          "displayName": "Who am I",
+          "method": "GET",
+          "urlTemplate": "/whoami",
+          "templateParameters": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "api policy __SEAT__-echo (starter)",
+      "path": "/apis/__SEAT__-echo/policies/policy",
+      "policyFile": "policies/seat-starter.xml"
+    },
+    {
+      "name": "subscription __SEAT__",
+      "path": "/subscriptions/__SEAT__",
+      "body": {
+        "properties": {
+          "displayName": "__SEAT__",
+          "scope": "__APIM_ID__/apis/__SEAT__-echo",
+          "state": "active"
+        }
+      }
+    }
+  ]
+}

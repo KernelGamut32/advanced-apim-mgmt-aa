@@ -1,0 +1,15 @@
+// Lab 2 task 1 - One table for every gateway in every region: volume, error rate, p95.
+// union isfuzzy=true keeps the query alive if one workspace is unreachable.
+union isfuzzy=true
+    workspace("__WORKSPACE_WEST__").ApiManagementGatewayLogs,
+    workspace("__WORKSPACE_EAST__").ApiManagementGatewayLogs
+| where TimeGenerated > ago(4h)
+| parse _ResourceId with * "/service/" Gateway
+| summarize
+    Requests = count(),
+    Errors = countif(ResponseCode >= 500),
+    p95 = percentile(TotalTime, 95)
+    by Gateway, Region
+| extend ErrorRatePct = round(100.0 * Errors / Requests, 2)
+| project Gateway, Region, Requests, ErrorRatePct, p95
+| order by Region asc, Gateway asc

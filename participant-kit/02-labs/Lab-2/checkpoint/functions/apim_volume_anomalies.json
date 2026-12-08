@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "category": "APIM Class",
+    "displayName": "__SEAT___apim_volume_anomalies",
+    "functionAlias": "__SEAT___apim_volume_anomalies",
+    "query": "// apim_volume_anomalies - request-volume drops per region over the last 4 days (15-minute bins).\nlet lookback = 4d;\nlet step = 15m;\nunion isfuzzy=true\n    workspace(\"__WORKSPACE_WEST__\").ApiManagementGatewayLogs,\n    workspace(\"__WORKSPACE_EAST__\").ApiManagementGatewayLogs\n| where TimeGenerated > ago(lookback)\n| make-series Requests = count() default = 0\n    on TimeGenerated from bin(ago(lookback), step) to bin(now(), step) step step\n    by Region\n| extend (Flags, Score, Baseline) = series_decompose_anomalies(Requests, 2.5, -1, 'linefit')\n| mv-expand TimeGenerated to typeof(datetime), Requests to typeof(long), Flags to typeof(double), Score to typeof(double), Baseline to typeof(double)\n| where Flags == -1\n| project TimeGenerated, Region, Requests, ExpectedAbout = round(Baseline, 0), Score = round(Score, 2)\n",
+    "version": 2
+  }
+}

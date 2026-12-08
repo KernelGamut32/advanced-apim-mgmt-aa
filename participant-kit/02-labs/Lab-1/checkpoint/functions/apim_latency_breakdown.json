@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "category": "APIM Class",
+    "displayName": "__SEAT___apim_latency_breakdown",
+    "functionAlias": "__SEAT___apim_latency_breakdown",
+    "query": "// apim_latency_breakdown - p50, p90, p95 and p99 of TotalTime per API. Time range comes from the caller.\nApiManagementGatewayLogs\n| summarize\n    Requests = count(),\n    p50 = percentile(TotalTime, 50),\n    p90 = percentile(TotalTime, 90),\n    p95 = percentile(TotalTime, 95),\n    p99 = percentile(TotalTime, 99)\n    by ApiId\n| order by p99 desc\n",
+    "version": 2
+  }
+}

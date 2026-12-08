@@ -1,0 +1,8 @@
+// Lab 1 task 2 - Latency percentiles by API for the last hour.
+// TODO 1: add p90, p95 and p99 next to p50.
+// TODO 2: add a last line that renders the result as a timechart.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(1h)
+| summarize
+    p50 = percentile(TotalTime, 50)
+    by ApiId, bin(TimeGenerated, 5m)

@@ -1,0 +1,11 @@
+// Lab 4 task 4 - Every API Management custom domain certificate in the fleet, soonest expiry first.
+// Run in Azure Resource Graph Explorer (portal).
+// This starter runs as it is and lists the host names. Your job is the three TODOs.
+resources
+| where type =~ 'microsoft.apimanagement/service'
+| mv-expand hostname = properties.hostnameConfigurations
+// TODO 1: keep only rows that have a certificate expiry (hostname.certificate.expiry). Use isnotempty().
+// TODO 2: add Expiry = todatetime(...) and DaysUntilExpiry = datetime_diff('day', Expiry, now()).
+| project Gateway = name, ResourceGroup = resourceGroup, HostName = tostring(hostname.hostName),
+    CertificateSource = tostring(hostname.certificateSource), KeyVaultSecretId = tostring(hostname.keyVaultId)
+// TODO 3: add Expiry and DaysUntilExpiry to the project list, then order by DaysUntilExpiry ascending.

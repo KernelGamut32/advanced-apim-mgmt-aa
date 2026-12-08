@@ -1,0 +1,10 @@
+// apim_latency_breakdown - p50, p90, p95 and p99 of TotalTime per API. Time range comes from the caller.
+ApiManagementGatewayLogs
+| summarize
+    Requests = count(),
+    p50 = percentile(TotalTime, 50),
+    p90 = percentile(TotalTime, 90),
+    p95 = percentile(TotalTime, 95),
+    p99 = percentile(TotalTime, 99)
+    by ApiId
+| order by p99 desc

@@ -1,0 +1,11 @@
+// Lab 4 task 7 (optional) - The management-plane trail of your Lab 4 work, from the Activity Log.
+// Run in Log Analytics (workspace __WORKSPACE_WEST__). Needs the subscription Activity Log diagnostic setting
+// that the class setup creates; rows can take 5 to 15 minutes to arrive.
+AzureActivity
+| where TimeGenerated > ago(4h)
+| where ResourceGroup =~ "__POD_RG__"
+| where OperationNameValue has_any ("Microsoft.ApiManagement/service/write", "Microsoft.Insights/scheduledQueryRules/write",
+    "Microsoft.EventGrid/systemTopics/eventSubscriptions/write", "Microsoft.Logic/workflows/write", "Microsoft.Authorization/roleAssignments/write")
+| where ActivityStatusValue == "Success"
+| project TimeGenerated, Caller, OperationNameValue, Resource = tostring(split(_ResourceId, "/")[-1])
+| order by TimeGenerated desc

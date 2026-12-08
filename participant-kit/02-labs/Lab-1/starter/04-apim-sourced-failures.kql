@@ -1,0 +1,10 @@
+// Lab 1 task 4 - Failures that API Management itself produced.
+// A request failed (IsRequestSuccess == false, ResponseCode >= 400) but the backend did not cause it:
+// the backend code is empty or below 400.
+// TODO 1: complete the where clause with the two missing conditions.
+// TODO 2: group by LastErrorSource, LastErrorReason and ResponseCode, and count.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(4h)
+| where IsRequestSuccess == false
+| summarize Failures = count() by LastErrorSource
+| order by Failures desc

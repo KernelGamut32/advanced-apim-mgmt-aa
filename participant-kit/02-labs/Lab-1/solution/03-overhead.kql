@@ -1,0 +1,12 @@
+// Lab 1 task 3 - Where do the milliseconds go? Gateway overhead = TotalTime - BackendTime.
+// Expect one API whose backend is fast but whose overhead is high: time spent inside policies.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(1h)
+| where isnotempty(BackendUrl)            // only requests that reached a backend
+| summarize
+    Requests = count(),
+    avgTotalTime = round(avg(TotalTime), 1),
+    avgBackendTime = round(avg(BackendTime), 1),
+    apimOverhead = round(avg(TotalTime - BackendTime), 1)
+    by ApiId
+| order by apimOverhead desc

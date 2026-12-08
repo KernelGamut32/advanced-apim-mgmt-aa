@@ -1,0 +1,4 @@
+// Preflight: how much history does this workspace hold? Lab 2 needs 4 complete days.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(14d)
+| summarize Earliest = min(TimeGenerated), Rows = count(), DaysWithData = dcount(bin(TimeGenerated, 1d))

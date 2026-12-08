@@ -1,0 +1,6 @@
+// Lab 3 task 4 - The same evidence per minute: watch traffic move to the secondary and back.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(30m) and ApiId == "__SEAT__-echo"
+| extend BackendHost = tostring(parse_url(BackendUrl).Host)
+| summarize Requests = count(), Failures = countif(ResponseCode >= 500) by bin(TimeGenerated, 1m), BackendId, BackendHost
+| order by TimeGenerated asc

@@ -1,0 +1,8 @@
+// apim_backend_drift - APIs whose set of backend hosts differs between regions.
+FleetGatewayLogs
+| where isnotempty(BackendUrl)
+| extend BackendHost = tolower(tostring(parse_url(BackendUrl).Host))
+| summarize Hosts = make_set(BackendHost) by ApiId, Region
+| extend HostKey = tostring(array_sort_asc(Hosts))
+| summarize Regions = dcount(Region), Variants = dcount(HostKey), Detail = make_bag(bag_pack(Region, Hosts)) by ApiId
+| where Regions > 1 and Variants > 1

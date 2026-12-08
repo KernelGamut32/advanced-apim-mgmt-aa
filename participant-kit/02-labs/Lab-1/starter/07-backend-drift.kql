@@ -1,0 +1,11 @@
+// Lab 1 task 7 - Backend drift across regions.
+// FleetGatewayLogs is a provided function: gateway logs from BOTH regional workspaces.
+// TODO 1: summarize Hosts = make_set(BackendHost) by ApiId, Region
+// TODO 2: turn each set into a comparable string: tostring(array_sort_asc(Hosts))
+// TODO 3: per ApiId count the regions and the distinct host sets; keep ApiIds with more than one set.
+FleetGatewayLogs
+| where TimeGenerated > ago(24h) and isnotempty(BackendUrl)
+| where ApiId in ("flight-status", "loyalty", "booking", "baggage", "checkin")
+| extend BackendHost = tolower(tostring(parse_url(BackendUrl).Host))
+| summarize Requests = count() by ApiId, Region, BackendHost
+| order by ApiId asc, Region asc

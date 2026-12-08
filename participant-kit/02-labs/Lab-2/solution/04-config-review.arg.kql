@@ -1,0 +1,17 @@
+// Lab 2 task 4 - Configuration review of every API Management gateway. Run in Azure Resource Graph Explorer.
+// Resource Graph holds the service resource only. API, product and named value counts come from
+// Get-GatewayInventory.ps1, because those child resources are not in Resource Graph.
+resources
+| where type =~ "microsoft.apimanagement/service"
+| project
+    Gateway = name,
+    Location = location,
+    Tier = tostring(sku.name),
+    Units = toint(sku.capacity),
+    State = tostring(properties.provisioningState),
+    Identity = tostring(identity.type),
+    PublicNetworkAccess = tostring(properties.publicNetworkAccess),
+    CustomDomains = array_length(properties.hostnameConfigurations) - 1,
+    Kit = tostring(tags.classKit)
+| where isnotempty(Kit)
+| order by Gateway asc

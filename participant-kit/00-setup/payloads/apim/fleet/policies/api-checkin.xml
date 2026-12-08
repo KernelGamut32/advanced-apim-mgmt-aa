@@ -1,0 +1,27 @@
+<policies>
+    <!--
+        Check-in API policy.
+        The send-request call (a seat entitlement lookup) runs inside the gateway before the
+        backend is called. Its time counts toward TotalTime but not BackendTime, so this API
+        shows high gateway overhead in Lab 1 task 3.
+    -->
+    <inbound>
+        <base />
+        <send-request mode="new" response-variable-name="entitlement" timeout="5" ignore-error="true">
+            <set-url>https://__FLEET_PRIMARY_HOST__/api/aux/slow?ms=280</set-url>
+            <set-method>GET</set-method>
+            <authentication-managed-identity resource="__ECHO_AUDIENCE__" client-id="__GATEWAY_IDENTITY_CLIENT_ID__" />
+        </send-request>
+        <set-backend-service backend-id="fleet-pool" />
+        <authentication-managed-identity resource="__ECHO_AUDIENCE__" client-id="__GATEWAY_IDENTITY_CLIENT_ID__" />
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

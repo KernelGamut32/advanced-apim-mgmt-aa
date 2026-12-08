@@ -1,0 +1,7 @@
+// Lab 3 task 4 - Proof of failover in the gateway logs: which backend served each of your requests?
+// Allow 3 to 5 minutes after your test for the rows to arrive.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(30m) and ApiId == "__SEAT__-echo"
+| extend BackendHost = tostring(parse_url(BackendUrl).Host)
+| project TimeGenerated, OperationId, ResponseCode, BackendResponseCode, BackendId, BackendHost, TotalTime
+| order by TimeGenerated asc

@@ -1,0 +1,19 @@
+{
+  "properties": {
+    "title": "__SEAT__ echo pool",
+    "description": "Lab 3 pool for seat __SEAT__ (priority).",
+    "type": "Pool",
+    "pool": {
+      "services": [
+        {
+          "id": "__APIM_ID__/backends/__SEAT__-echo-primary",
+          "priority": 1
+        },
+        {
+          "id": "__APIM_ID__/backends/__SEAT__-echo-secondary",
+          "priority": 2
+        }
+      ]
+    }
+  }
+}

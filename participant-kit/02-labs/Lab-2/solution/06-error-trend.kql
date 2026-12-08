@@ -1,0 +1,13 @@
+// Lab 2 task 6 - APIs whose server error rate rose on each of the last 4 complete days.
+// prev() reads the previous row, so the rows must be sorted first (order by serializes the row set).
+// Four daily values give three day-over-day comparisons; all three must be increases.
+FleetGatewayLogs
+| where TimeGenerated between (startofday(ago(4d)) .. startofday(now()))
+| where ApiId in ("flight-status", "loyalty", "booking", "baggage", "checkin")
+| summarize Requests = count(), Errors = countif(ResponseCode >= 500) by ApiId, Day = bin(TimeGenerated, 1d)
+| extend ErrorRatePct = round(100.0 * Errors / Requests, 3)
+| order by ApiId asc, Day asc
+| extend PrevApi = prev(ApiId), PrevRate = prev(ErrorRatePct)
+| extend Rose = iff(ApiId == PrevApi and ErrorRatePct > PrevRate, 1, 0)
+| summarize Days = count(), RisingSteps = sum(Rose), DailyErrorRatePct = make_list(ErrorRatePct) by ApiId
+| where Days == 4 and RisingSteps == 3

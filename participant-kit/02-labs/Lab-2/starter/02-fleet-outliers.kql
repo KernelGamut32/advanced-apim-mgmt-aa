@@ -1,0 +1,14 @@
+// Lab 2 task 2 - Outlier flag.
+// TODO 1: let fleetMedianP95 = toscalar(fleet | summarize percentile(p95, 50));
+// TODO 2: add Ratio = round(todouble(p95) / fleetMedianP95, 2) and Outlier = Ratio > 1.5
+let fleet = materialize(
+    union isfuzzy=true
+        workspace("__WORKSPACE_WEST__").ApiManagementGatewayLogs,
+        workspace("__WORKSPACE_EAST__").ApiManagementGatewayLogs
+    | where TimeGenerated > ago(4h)
+    | parse _ResourceId with * "/service/" Gateway
+    | summarize Requests = count(), Errors = countif(ResponseCode >= 500), p95 = percentile(TotalTime, 95) by Gateway, Region
+    | extend ErrorRatePct = round(100.0 * Errors / Requests, 2));
+fleet
+| project Gateway, Region, Requests, ErrorRatePct, p95
+| order by p95 desc

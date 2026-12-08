@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "category": "APIM Class",
+    "displayName": "__SEAT___apim_throttle_summary",
+    "functionAlias": "__SEAT___apim_throttle_summary",
+    "query": "// apim_throttle_summary - rate-limit 429s and quota 403s per subscription in 5-minute bins.\nApiManagementGatewayLogs\n| summarize\n    RateLimited429 = countif(ResponseCode == 429),\n    QuotaBlocked403 = countif(ResponseCode == 403 and LastErrorSource startswith \"quota\"),\n    Requests = count()\n    by ApimSubscriptionId, bin(TimeGenerated, 5m)\n| where RateLimited429 > 0 or QuotaBlocked403 > 0\n",
+    "version": 2
+  }
+}

@@ -1,0 +1,7 @@
+// Lab 1 task 1 - Are gateway logs arriving, and from which gateways?
+// Run in the primary (West US 2) training workspace. Time range: set in the query.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(15m)
+| parse _ResourceId with * "/service/" Gateway
+| summarize Requests = count(), Latest = max(TimeGenerated) by Gateway, Region
+| order by Gateway asc

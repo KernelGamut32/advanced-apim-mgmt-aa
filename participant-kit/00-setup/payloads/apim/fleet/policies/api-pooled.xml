@@ -1,0 +1,21 @@
+<policies>
+    <!--
+        Fleet API policy (loyalty, baggage).
+        Traffic goes to the fleet-pool backend, a round-robin pool of the two regional backends.
+        The gateway signs each backend call with its user-assigned managed identity.
+    -->
+    <inbound>
+        <base />
+        <set-backend-service backend-id="fleet-pool" />
+        <authentication-managed-identity resource="__ECHO_AUDIENCE__" client-id="__GATEWAY_IDENTITY_CLIENT_ID__" />
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

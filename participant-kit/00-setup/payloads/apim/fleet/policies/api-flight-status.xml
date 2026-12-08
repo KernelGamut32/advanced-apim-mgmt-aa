@@ -1,0 +1,22 @@
+<policies>
+    <!--
+        Flight Status API policy.
+        On the East US classic gateway this points at fleet-pool, like every other fleet API.
+        On the West US 2 gateways it points at ONE regional backend. That difference is the
+        configuration drift learners find in Lab 1 task 7.
+    -->
+    <inbound>
+        <base />
+        <set-backend-service backend-id="__FLIGHT_STATUS_BACKEND__" />
+        <authentication-managed-identity resource="__ECHO_AUDIENCE__" client-id="__GATEWAY_IDENTITY_CLIENT_ID__" />
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

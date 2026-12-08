@@ -1,0 +1,20 @@
+<policies>
+    <!--
+        STARTER STATE for Lab 3 (seat __SEAT__).
+        The backend URL is hard-coded and no credentials are sent, so the backend answers 401.
+        In Lab 3 you replace this with named Backend resources, a pool and a circuit breaker.
+    -->
+    <inbound>
+        <base />
+        <set-backend-service base-url="https://__POD_PRIMARY_HOST__/api/__SEAT__" />
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

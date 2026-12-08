@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "category": "APIM Class",
+    "displayName": "__SEAT___apim_fleet_health",
+    "functionAlias": "__SEAT___apim_fleet_health",
+    "query": "// apim_fleet_health - volume, server error rate, p95 and an outlier flag for every gateway in both regions.\nlet fleet = materialize(\n    union isfuzzy=true\n        workspace(\"__WORKSPACE_WEST__\").ApiManagementGatewayLogs,\n        workspace(\"__WORKSPACE_EAST__\").ApiManagementGatewayLogs\n    | parse _ResourceId with * \"/service/\" Gateway\n    | summarize Requests = count(), Errors = countif(ResponseCode >= 500), p95 = percentile(TotalTime, 95) by Gateway, Region\n    | extend ErrorRatePct = round(100.0 * Errors / Requests, 2));\nlet fleetMedianP95 = toscalar(fleet | summarize percentile(p95, 50));\nfleet\n| extend FleetMedianP95 = fleetMedianP95\n| extend Ratio = round(todouble(p95) / fleetMedianP95, 2)\n| extend Outlier = Ratio > 1.5\n| project Gateway, Region, Requests, ErrorRatePct, p95, FleetMedianP95, Ratio, Outlier\n",
+    "version": 2
+  }
+}

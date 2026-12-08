@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "category": "APIM Class",
+    "displayName": "FleetGatewayLogs",
+    "functionAlias": "FleetGatewayLogs",
+    "query": "// Gateway logs from every training gateway in both regions.\n// Provided for Lab 1 task 7. You build your own version of this in Lab 2.\nunion isfuzzy=true\n    workspace(\"__WORKSPACE_PRIMARY_ID__\").ApiManagementGatewayLogs,\n    workspace(\"__WORKSPACE_SECONDARY_ID__\").ApiManagementGatewayLogs",
+    "version": 2
+  }
+}

@@ -1,0 +1,16 @@
+<policies>
+    <!-- Lab 3 task 1: the API points at a named Backend resource. Credentials come from the backend. -->
+    <inbound>
+        <base />
+        <set-backend-service backend-id="__SEAT__-echo-primary" />
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

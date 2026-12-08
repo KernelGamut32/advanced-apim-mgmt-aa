@@ -1,0 +1,17 @@
+<policies>
+    <!-- Alternative: the managed identity token is requested in policy instead of on the Backend resource. -->
+    <inbound>
+        <base />
+        <set-backend-service backend-id="__SEAT__-echo-pool" />
+        <authentication-managed-identity resource="__ECHO_AUDIENCE__" client-id="__GATEWAY_IDENTITY_CLIENT_ID__" />
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

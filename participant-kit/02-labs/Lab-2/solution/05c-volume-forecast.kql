@@ -1,0 +1,16 @@
+// Lab 2 task 5 (bonus) - The same technique on request volume, where daily seasonality and growth are easy to see.
+let history = 4d;
+let horizon = 48h;
+let step = 1h;
+let pts = toint(horizon / step);
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(history)
+| make-series y = count() default = 0
+    on TimeGenerated from bin(ago(history), step) to now() + horizon step step
+| extend forecast = series_decompose_forecast(y, pts, -1, 'linefit')
+| extend resid = series_subtract(array_slice(y, 0, -(pts + 1)), array_slice(forecast, 0, -(pts + 1)))
+| extend sd = todouble(series_stats_dynamic(resid).stdev)
+| extend upper = series_add(forecast, repeat(2 * sd, array_length(forecast)))
+| extend lower = series_subtract(forecast, repeat(2 * sd, array_length(forecast)))
+| project TimeGenerated, y, forecast, upper, lower
+| render timechart with (title = "Requests per hour: 4 days of history and a 48-hour forecast")

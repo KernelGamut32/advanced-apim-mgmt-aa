@@ -1,0 +1,23 @@
+// Lab 1 task 6 - Top 10 operations by volume, by error rate and by p99 latency: one query, three columns.
+// materialize() computes the per-operation summary once; the three rankings reuse it.
+let ops = materialize(
+    ApiManagementGatewayLogs
+    | where TimeGenerated > ago(4h)
+    | where isnotempty(OperationId)
+    | summarize Requests = count(), Errors = countif(ResponseCode >= 500), p99 = percentile(TotalTime, 99) by ApiId, OperationId
+    | extend ErrorRatePct = round(100.0 * Errors / Requests, 2)
+    | extend Operation = strcat(ApiId, "/", OperationId));
+let byVolume = ops | top 10 by Requests desc
+    | serialize Rank = row_number()
+    | project Rank, TopByVolume = strcat(Operation, "  (", Requests, ")");
+let byErrorRate = ops | top 10 by ErrorRatePct desc
+    | serialize Rank = row_number()
+    | project Rank, TopByErrorRate = strcat(Operation, "  (", ErrorRatePct, "%)");
+let byP99 = ops | top 10 by p99 desc
+    | serialize Rank = row_number()
+    | project Rank, TopByP99 = strcat(Operation, "  (", p99, " ms)");
+byVolume
+| join kind=fullouter byErrorRate on Rank
+| join kind=fullouter byP99 on Rank
+| project Rank = coalesce(Rank, Rank1, Rank2), TopByVolume, TopByErrorRate, TopByP99
+| order by Rank asc

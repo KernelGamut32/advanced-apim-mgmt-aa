@@ -1,0 +1,12 @@
+// apim_error_trend - APIs whose server error rate rose on each of the last 4 complete days.
+union isfuzzy=true
+    workspace("__WORKSPACE_WEST__").ApiManagementGatewayLogs,
+    workspace("__WORKSPACE_EAST__").ApiManagementGatewayLogs
+| where TimeGenerated between (startofday(ago(4d)) .. startofday(now()))
+| summarize Requests = count(), Errors = countif(ResponseCode >= 500) by ApiId, Day = bin(TimeGenerated, 1d)
+| extend ErrorRatePct = round(100.0 * Errors / Requests, 3)
+| order by ApiId asc, Day asc
+| extend PrevApi = prev(ApiId), PrevRate = prev(ErrorRatePct)
+| extend Rose = iff(ApiId == PrevApi and ErrorRatePct > PrevRate, 1, 0)
+| summarize Days = count(), RisingSteps = sum(Rose), DailyErrorRatePct = make_list(ErrorRatePct) by ApiId
+| where Days == 4 and RisingSteps == 3

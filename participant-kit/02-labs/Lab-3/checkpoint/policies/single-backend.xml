@@ -1,0 +1,17 @@
+<policies>
+    <!-- Checkpoint state: named backend, managed identity token requested in policy. -->
+    <inbound>
+        <base />
+        <set-backend-service backend-id="__SEAT__-echo-primary" />
+        <authentication-managed-identity resource="__ECHO_AUDIENCE__" client-id="__GATEWAY_IDENTITY_CLIENT_ID__" />
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

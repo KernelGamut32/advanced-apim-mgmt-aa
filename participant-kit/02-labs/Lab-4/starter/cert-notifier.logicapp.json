@@ -1,0 +1,235 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "Lab 4 - Receives Key Vault certificate events from Event Grid and posts an adaptive card to Teams."
+  },
+  "parameters": {
+    "logicAppName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Logic App."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]"
+    },
+    "seat": {
+      "type": "string",
+      "metadata": {
+        "description": "Seat prefix, for example s07."
+      }
+    },
+    "teamsWebhookUrl": {
+      "type": "securestring",
+      "metadata": {
+        "description": "Teams Workflows webhook URL. Stored as a secure parameter."
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "[parameters('logicAppName')]",
+      "location": "[parameters('location')]",
+      "tags": {
+        "classSeat": "[parameters('seat')]",
+        "classLab": "lab4"
+      },
+      "properties": {
+        "state": "Enabled",
+        "parameters": {
+          "teamsWebhookUrl": {
+            "value": "[parameters('teamsWebhookUrl')]"
+          },
+          "seat": {
+            "value": "[parameters('seat')]"
+          }
+        },
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "teamsWebhookUrl": {
+              "type": "SecureString"
+            },
+            "seat": {
+              "type": "String"
+            }
+          },
+          "triggers": {
+            "manual": {
+              "type": "Request",
+              "kind": "Http",
+              "inputs": {
+                "schema": {}
+              }
+            }
+          },
+          "actions": {
+            "Is_this_the_Event_Grid_handshake": {
+              "type": "If",
+              "runAfter": {},
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@coalesce(first(triggerBody())?['eventType'], '')",
+                      "Microsoft.EventGrid.SubscriptionValidationEvent"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Answer_the_handshake": {
+                  "type": "Response",
+                  "kind": "Http",
+                  "runAfter": {},
+                  "inputs": {
+                    "statusCode": 200,
+                    "headers": {
+                      "Content-Type": "application/json"
+                    },
+                    "body": {
+                      "validationResponse": "@{first(triggerBody())?['data']?['validationCode']}"
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Read_event": {
+                    "type": "Compose",
+                    "runAfter": {},
+                    "inputs": "@first(triggerBody())"
+                  },
+                  "Acknowledge_event": {
+                    "type": "Response",
+                    "kind": "Http",
+                    "runAfter": {
+                      "Read_event": [
+                        "Succeeded"
+                      ]
+                    },
+                    "inputs": {
+                      "statusCode": 200
+                    }
+                  },
+                  "Days_until_expiry": {
+                    "type": "Compose",
+                    "runAfter": {
+                      "Acknowledge_event": [
+                        "Succeeded"
+                      ]
+                    },
+                    "inputs": "@div(sub(int(string(coalesce(outputs('Read_event')?['data']?['EXP'], 0))), div(sub(ticks(utcNow()), ticks('1970-01-01T00:00:00Z')), 10000000)), 86400)"
+                  },
+                  "Post_card_to_Teams": {
+                    "type": "Http",
+                    "runAfter": {
+                      "Days_until_expiry": [
+                        "Succeeded"
+                      ]
+                    },
+                    "inputs": {
+                      "method": "POST",
+                      "uri": "@parameters('teamsWebhookUrl')",
+                      "headers": {
+                        "Content-Type": "application/json"
+                      },
+                      "body": {
+                        "type": "message",
+                        "attachments": [
+                          {
+                            "contentType": "application/vnd.microsoft.card.adaptive",
+                            "contentUrl": null,
+                            "content": {
+                              "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                              "type": "AdaptiveCard",
+                              "version": "1.4",
+                              "msteams": {
+                                "width": "Full"
+                              },
+                              "body": [
+                                {
+                                  "type": "TextBlock",
+                                  "size": "Medium",
+                                  "weight": "Bolder",
+                                  "wrap": true,
+                                  "text": "Certificate event: @{coalesce(outputs('Read_event')?['data']?['ObjectName'], outputs('Read_event')?['subject'], 'unknown')}"
+                                },
+                                {
+                                  "type": "TextBlock",
+                                  "wrap": true,
+                                  "weight": "Bolder",
+                                  "color": "@{if(lessOrEquals(outputs('Days_until_expiry'), 30), 'Attention', 'Good')}",
+                                  "text": "@{if(lessOrEquals(outputs('Days_until_expiry'), 30), 'Inside the 30-day window: renew or rotate now', 'Outside the 30-day window: no action needed')}"
+                                },
+                                {
+                                  "type": "FactSet",
+                                  "facts": [
+                                    {
+                                      "title": "Seat",
+                                      "value": "@{parameters('seat')}"
+                                    },
+                                    {
+                                      "title": "Event",
+                                      "value": "@{replace(coalesce(outputs('Read_event')?['eventType'], outputs('Read_event')?['type'], 'unknown'), 'Microsoft.KeyVault.', '')}"
+                                    },
+                                    {
+                                      "title": "Vault",
+                                      "value": "@{coalesce(outputs('Read_event')?['data']?['VaultName'], 'unknown')}"
+                                    },
+                                    {
+                                      "title": "Version",
+                                      "value": "@{coalesce(outputs('Read_event')?['data']?['Version'], 'unknown')}"
+                                    },
+                                    {
+                                      "title": "Expires (UTC)",
+                                      "value": "@{formatDateTime(addSeconds('1970-01-01T00:00:00Z', int(string(coalesce(outputs('Read_event')?['data']?['EXP'], 0)))), 'yyyy-MM-dd HH:mm')}"
+                                    },
+                                    {
+                                      "title": "Days until expiry",
+                                      "value": "@{outputs('Days_until_expiry')}"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "TextBlock",
+                                  "wrap": true,
+                                  "isSubtle": true,
+                                  "size": "Small",
+                                  "text": "Key Vault to Event Grid to Logic App. Advanced APIM class, Lab 4."
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "runtimeConfiguration": {
+                      "secureData": {
+                        "properties": [
+                          "inputs"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "outputs": {}
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "logicAppId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Logic/workflows', parameters('logicAppName'))]"
+    }
+  }
+}

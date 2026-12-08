@@ -1,0 +1,9 @@
+// Lab 1 task 4 - Failures that API Management itself produced.
+// The backend either was never called (no backend code) or answered below 400, yet the client saw 4xx/5xx.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(4h)
+| where IsRequestSuccess == false
+    and (isnull(BackendResponseCode) or BackendResponseCode < 400)
+    and ResponseCode >= 400
+| summarize Failures = count(), Apis = make_set(ApiId, 10) by LastErrorSource, LastErrorReason, ResponseCode
+| order by Failures desc

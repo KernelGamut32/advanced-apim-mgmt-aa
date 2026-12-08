@@ -1,0 +1,15 @@
+// Lab 1 task 7 - Configuration drift: the same API should reach the same set of backend hosts from every region.
+// FleetGatewayLogs is a provided workspace function that unions both regional workspaces.
+// Compare the backend HOST, not the full BackendUrl (the URL carries the request path).
+FleetGatewayLogs
+| where TimeGenerated > ago(24h) and isnotempty(BackendUrl)
+| where ApiId in ("flight-status", "loyalty", "booking", "baggage", "checkin")
+| extend BackendHost = tolower(tostring(parse_url(BackendUrl).Host))
+| summarize Hosts = make_set(BackendHost) by ApiId, Region
+| extend HostKey = tostring(array_sort_asc(Hosts))
+| summarize
+    Regions = dcount(Region),
+    Variants = dcount(HostKey),
+    Detail = make_bag(bag_pack(Region, Hosts))
+    by ApiId
+| where Regions > 1 and Variants > 1

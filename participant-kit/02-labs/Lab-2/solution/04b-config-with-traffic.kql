@@ -1,0 +1,14 @@
+// Lab 2 task 4 (combine) - Join Resource Graph configuration with observed traffic from the gateway logs.
+// Run in Log Analytics (primary workspace). arg("") queries Azure Resource Graph from a log query.
+// The classic gateway logs to the other workspace, so its traffic columns are empty here.
+arg("").Resources
+| where type =~ "microsoft.apimanagement/service"
+| project Gateway = tolower(name), Location = location, Tier = tostring(sku.name), Units = toint(sku.capacity)
+| join kind=leftouter (
+    ApiManagementGatewayLogs
+    | where TimeGenerated > ago(1d)
+    | parse _ResourceId with * "/service/" Gateway
+    | summarize ApisWithTraffic = dcount(ApiId), ProductsWithTraffic = dcount(ProductId), Requests = count() by Gateway
+  ) on Gateway
+| project Gateway, Location, Tier, Units, ApisWithTraffic, ProductsWithTraffic, Requests
+| order by Gateway asc

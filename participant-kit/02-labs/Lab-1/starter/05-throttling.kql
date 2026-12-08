@@ -1,0 +1,11 @@
+// Lab 1 task 5 - Which subscriptions are throttled?
+// Rate-limit policies answer 429. Quota policies answer 403 with LastErrorSource starting with "quota".
+// TODO: add QuotaBlocked403 = countif(...) and include it in the final where.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(4h)
+| summarize
+    RateLimited429 = countif(ResponseCode == 429),
+    Requests = count()
+    by ApimSubscriptionId, bin(TimeGenerated, 5m)
+| where RateLimited429 > 0
+| order by TimeGenerated desc, ApimSubscriptionId asc

@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "category": "APIM Class",
+    "displayName": "__SEAT___apim_backend_drift",
+    "functionAlias": "__SEAT___apim_backend_drift",
+    "query": "// apim_backend_drift - APIs whose set of backend hosts differs between regions.\nFleetGatewayLogs\n| where isnotempty(BackendUrl)\n| extend BackendHost = tolower(tostring(parse_url(BackendUrl).Host))\n| summarize Hosts = make_set(BackendHost) by ApiId, Region\n| extend HostKey = tostring(array_sort_asc(Hosts))\n| summarize Regions = dcount(Region), Variants = dcount(HostKey), Detail = make_bag(bag_pack(Region, Hosts)) by ApiId\n| where Regions > 1 and Variants > 1\n",
+    "version": 2
+  }
+}

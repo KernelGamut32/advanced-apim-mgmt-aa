@@ -1,0 +1,14 @@
+// apim_volume_anomalies - request-volume drops per region over the last 4 days (15-minute bins).
+let lookback = 4d;
+let step = 15m;
+union isfuzzy=true
+    workspace("__WORKSPACE_WEST__").ApiManagementGatewayLogs,
+    workspace("__WORKSPACE_EAST__").ApiManagementGatewayLogs
+| where TimeGenerated > ago(lookback)
+| make-series Requests = count() default = 0
+    on TimeGenerated from bin(ago(lookback), step) to bin(now(), step) step step
+    by Region
+| extend (Flags, Score, Baseline) = series_decompose_anomalies(Requests, 2.5, -1, 'linefit')
+| mv-expand TimeGenerated to typeof(datetime), Requests to typeof(long), Flags to typeof(double), Score to typeof(double), Baseline to typeof(double)
+| where Flags == -1
+| project TimeGenerated, Region, Requests, ExpectedAbout = round(Baseline, 0), Score = round(Score, 2)

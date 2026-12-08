@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "category": "APIM Class",
+    "displayName": "__SEAT___apim_capacity_forecast",
+    "functionAlias": "__SEAT___apim_capacity_forecast",
+    "query": "// apim_capacity_forecast - 48-hour forecast of CPU Percentage of Gateway per v2 gateway, with upper and lower bands.\nlet history = 4d;\nlet horizon = 48h;\nlet step = 1h;\nlet pts = toint(horizon / step);\nAzureMetrics\n| where TimeGenerated > ago(history)\n| where ResourceProvider == \"MICROSOFT.APIMANAGEMENT\" and MetricName == \"CpuPercent_Gateway\"\n| make-series y = avg(Average) default = 0\n    on TimeGenerated from bin(ago(history), step) to now() + horizon step step\n    by Resource\n| extend forecast = series_decompose_forecast(y, pts, -1, 'linefit')\n| extend resid = series_subtract(array_slice(y, 0, -(pts + 1)), array_slice(forecast, 0, -(pts + 1)))\n| extend sd = todouble(series_stats_dynamic(resid).stdev)\n| extend upper = series_add(forecast, repeat(2 * sd, array_length(forecast)))\n| extend lower = series_subtract(forecast, repeat(2 * sd, array_length(forecast)))\n| project TimeGenerated, y, forecast, upper, lower, Resource\n",
+    "version": 2
+  }
+}

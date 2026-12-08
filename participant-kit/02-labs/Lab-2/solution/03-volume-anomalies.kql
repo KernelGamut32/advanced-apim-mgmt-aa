@@ -1,0 +1,18 @@
+// Lab 2 task 3 - Find request-volume DROPS per region with series_decompose_anomalies.
+// Flags: +1 = spike, -1 = drop, 0 = normal. The threshold is a Tukey fence multiplier (default 1.5).
+// Raise it (2.5 to 3.0) until only real events remain.
+let lookback = 4d;
+let step = 15m;
+let threshold = 2.5;
+union isfuzzy=true
+    workspace("__WORKSPACE_WEST__").ApiManagementGatewayLogs,
+    workspace("__WORKSPACE_EAST__").ApiManagementGatewayLogs
+| where TimeGenerated > ago(lookback)
+| make-series Requests = count() default = 0
+    on TimeGenerated from bin(ago(lookback), step) to bin(now(), step) step step
+    by Region
+| extend (Flags, Score, Baseline) = series_decompose_anomalies(Requests, threshold, -1, 'linefit')
+| mv-expand TimeGenerated to typeof(datetime), Requests to typeof(long), Flags to typeof(double), Score to typeof(double), Baseline to typeof(double)
+| where Flags == -1
+| project TimeGenerated, Region, Requests, ExpectedAbout = round(Baseline, 0), Score = round(Score, 2)
+| order by TimeGenerated asc

@@ -1,0 +1,172 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "Lab 5 - Receives Azure Monitor alerts (common alert schema) from an action group and posts an adaptive card to Teams."
+  },
+  "parameters": {
+    "logicAppName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Logic App."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]"
+    },
+    "seat": {
+      "type": "string",
+      "metadata": {
+        "description": "Seat prefix, for example s07."
+      }
+    },
+    "teamsWebhookUrl": {
+      "type": "securestring",
+      "metadata": {
+        "description": "Teams Workflows webhook URL. Stored as a secure parameter."
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "[parameters('logicAppName')]",
+      "location": "[parameters('location')]",
+      "tags": {
+        "classSeat": "[parameters('seat')]",
+        "classLab": "lab5"
+      },
+      "properties": {
+        "state": "Enabled",
+        "parameters": {
+          "teamsWebhookUrl": {
+            "value": "[parameters('teamsWebhookUrl')]"
+          },
+          "seat": {
+            "value": "[parameters('seat')]"
+          }
+        },
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "teamsWebhookUrl": {
+              "type": "SecureString"
+            },
+            "seat": {
+              "type": "String"
+            }
+          },
+          "triggers": {
+            "manual": {
+              "type": "Request",
+              "kind": "Http",
+              "inputs": {
+                "schema": {}
+              }
+            }
+          },
+          "actions": {
+            "Post_card_to_Teams": {
+              "type": "Http",
+              "runAfter": {},
+              "inputs": {
+                "method": "POST",
+                "uri": "@parameters('teamsWebhookUrl')",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "type": "message",
+                  "attachments": [
+                    {
+                      "contentType": "application/vnd.microsoft.card.adaptive",
+                      "contentUrl": null,
+                      "content": {
+                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                        "type": "AdaptiveCard",
+                        "version": "1.4",
+                        "msteams": {
+                          "width": "Full"
+                        },
+                        "body": [
+                          {
+                            "type": "TextBlock",
+                            "size": "Medium",
+                            "weight": "Bolder",
+                            "wrap": true,
+                            "color": "@{if(equals(coalesce(triggerBody()?['data']?['essentials']?['monitorCondition'], 'Fired'), 'Fired'), 'Attention', 'Good')}",
+                            "text": "@{coalesce(triggerBody()?['data']?['essentials']?['severity'], 'Sev?')} @{toLower(coalesce(triggerBody()?['data']?['essentials']?['monitorCondition'], 'Fired'))}: @{coalesce(triggerBody()?['data']?['essentials']?['alertRule'], 'unknown rule')}"
+                          },
+                          {
+                            "type": "FactSet",
+                            "facts": [
+                              {
+                                "title": "Seat",
+                                "value": "@{parameters('seat')}"
+                              },
+                              {
+                                "title": "Signal",
+                                "value": "@{coalesce(triggerBody()?['data']?['essentials']?['signalType'], 'unknown')} / @{coalesce(triggerBody()?['data']?['essentials']?['monitoringService'], 'unknown')}"
+                              },
+                              {
+                                "title": "Target",
+                                "value": "@{join(coalesce(triggerBody()?['data']?['essentials']?['configurationItems'], createArray('unknown')), ', ')}"
+                              },
+                              {
+                                "title": "Fired (UTC)",
+                                "value": "@{coalesce(triggerBody()?['data']?['essentials']?['firedDateTime'], 'unknown')}"
+                              },
+                              {
+                                "title": "Resolved (UTC)",
+                                "value": "@{coalesce(triggerBody()?['data']?['essentials']?['resolvedDateTime'], 'not resolved')}"
+                              },
+                              {
+                                "title": "Description",
+                                "value": "@{coalesce(triggerBody()?['data']?['essentials']?['description'], '')}"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "TextBlock",
+                            "wrap": true,
+                            "isSubtle": true,
+                            "size": "Small",
+                            "text": "Azure Monitor action group to Logic App. Advanced APIM class, Lab 5."
+                          }
+                        ],
+                        "actions": [
+                          {
+                            "type": "Action.OpenUrl",
+                            "title": "Open Azure Monitor alerts",
+                            "url": "https://portal.azure.com/#view/Microsoft_Azure_Monitoring/AzureMonitoringBrowseBlade/~/alertsV2"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs"
+                  ]
+                }
+              }
+            }
+          },
+          "outputs": {}
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "logicAppId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Logic/workflows', parameters('logicAppName'))]"
+    }
+  }
+}

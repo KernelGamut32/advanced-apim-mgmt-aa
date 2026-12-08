@@ -1,0 +1,7 @@
+// apim_error_top - failures raised by API Management itself, grouped by error source and reason.
+ApiManagementGatewayLogs
+| where IsRequestSuccess == false
+    and (isnull(BackendResponseCode) or BackendResponseCode < 400)
+    and ResponseCode >= 400
+| summarize Failures = count(), Apis = make_set(ApiId, 10) by LastErrorSource, LastErrorReason, ResponseCode
+| order by Failures desc

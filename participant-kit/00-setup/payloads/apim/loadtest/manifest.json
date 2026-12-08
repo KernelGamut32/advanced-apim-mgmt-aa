@@ -1,0 +1,82 @@
+{
+  "description": "CPU load API used by Azure Load Testing in Demo 3.A and Lab 5. Applied to every Standard v2 gateway.",
+  "tokens": [
+    "APIM_ID"
+  ],
+  "items": [
+    {
+      "name": "api loadtest",
+      "path": "/apis/loadtest",
+      "body": {
+        "properties": {
+          "displayName": "Load Test",
+          "description": "CPU load generator for the autoscale exercises.",
+          "path": "loadtest",
+          "protocols": [
+            "https"
+          ],
+          "subscriptionRequired": true
+        }
+      }
+    },
+    {
+      "name": "operation loadtest/cpu",
+      "path": "/apis/loadtest/operations/cpu",
+      "body": {
+        "properties": {
+          "displayName": "Burn CPU",
+          "method": "GET",
+          "urlTemplate": "/cpu",
+          "templateParameters": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "api policy loadtest",
+      "path": "/apis/loadtest/policies/policy",
+      "policyFile": "policies/cpu.xml"
+    },
+    {
+      "name": "subscription loadtest",
+      "path": "/subscriptions/loadtest",
+      "body": {
+        "properties": {
+          "displayName": "loadtest",
+          "scope": "__APIM_ID__/apis/loadtest",
+          "state": "active"
+        }
+      }
+    },
+    {
+      "name": "diagnostic applicationinsights for loadtest (1 percent sampling)",
+      "path": "/apis/loadtest/diagnostics/applicationinsights",
+      "body": {
+        "properties": {
+          "loggerId": "__APIM_ID__/loggers/appinsights",
+          "alwaysLog": "allErrors",
+          "sampling": {
+            "samplingType": "fixed",
+            "percentage": 1
+          }
+        }
+      },
+      "optional": true
+    },
+    {
+      "name": "diagnostic azuremonitor for loadtest (10 percent sampling)",
+      "path": "/apis/loadtest/diagnostics/azuremonitor",
+      "body": {
+        "properties": {
+          "loggerId": "__APIM_ID__/loggers/azuremonitor",
+          "alwaysLog": "allErrors",
+          "sampling": {
+            "samplingType": "fixed",
+            "percentage": 10
+          }
+        }
+      },
+      "optional": true
+    }
+  ]
+}

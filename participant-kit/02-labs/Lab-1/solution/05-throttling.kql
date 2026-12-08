@@ -1,0 +1,11 @@
+// Lab 1 task 5 - Which subscriptions are being throttled, and how?
+// 429 = rate limit (calls per short window). 403 from the quota policy = call quota exhausted.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(4h)
+| summarize
+    RateLimited429 = countif(ResponseCode == 429),
+    QuotaBlocked403 = countif(ResponseCode == 403 and LastErrorSource startswith "quota"),
+    Requests = count()
+    by ApimSubscriptionId, bin(TimeGenerated, 5m)
+| where RateLimited429 > 0 or QuotaBlocked403 > 0
+| order by TimeGenerated desc, ApimSubscriptionId asc

@@ -1,0 +1,42 @@
+{
+  "description": "Lab 3 state after task 1: two named backends; API uses the primary.",
+  "tokens": [
+    "APIM_ID",
+    "SEAT",
+    "PRIMARY_BACKEND_HOST",
+    "SECONDARY_BACKEND_HOST",
+    "ECHO_AUDIENCE",
+    "GATEWAY_IDENTITY_CLIENT_ID"
+  ],
+  "items": [
+    {
+      "name": "backend __SEAT__-echo-primary",
+      "path": "/backends/__SEAT__-echo-primary",
+      "body": {
+        "properties": {
+          "title": "__SEAT__ echo primary",
+          "description": "Lab 3 primary echo backend for seat __SEAT__.",
+          "url": "https://__PRIMARY_BACKEND_HOST__/api/__SEAT__",
+          "protocol": "http"
+        }
+      }
+    },
+    {
+      "name": "backend __SEAT__-echo-secondary",
+      "path": "/backends/__SEAT__-echo-secondary",
+      "body": {
+        "properties": {
+          "title": "__SEAT__ echo secondary",
+          "description": "Lab 3 secondary echo backend for seat __SEAT__.",
+          "url": "https://__SECONDARY_BACKEND_HOST__/api/__SEAT__",
+          "protocol": "http"
+        }
+      }
+    },
+    {
+      "name": "api policy __SEAT__-echo",
+      "path": "/apis/__SEAT__-echo/policies/policy",
+      "policyFile": "policies/single-backend.xml"
+    }
+  ]
+}

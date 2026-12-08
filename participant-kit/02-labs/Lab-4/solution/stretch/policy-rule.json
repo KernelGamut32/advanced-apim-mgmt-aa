@@ -1,0 +1,23 @@
+{
+  "if": {
+    "allOf": [
+      {
+        "field": "type",
+        "equals": "Microsoft.ApiManagement/service"
+      },
+      {
+        "count": {
+          "field": "Microsoft.ApiManagement/service/hostnameConfigurations[*]",
+          "where": {
+            "field": "Microsoft.ApiManagement/service/hostnameConfigurations[*].encodedCertificate",
+            "exists": "true"
+          }
+        },
+        "greater": 0
+      }
+    ]
+  },
+  "then": {
+    "effect": "[parameters('effect')]"
+  }
+}

@@ -1,0 +1,3 @@
+# The Azure Functions Python worker is managed by the platform.
+# Do not add azure-functions-worker here.
+azure-functions

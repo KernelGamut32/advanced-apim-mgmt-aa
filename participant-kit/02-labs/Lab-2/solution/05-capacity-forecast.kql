@@ -1,0 +1,22 @@
+// Lab 2 task 5 - 48-hour forecast of CPU Percentage of Gateway (Standard v2) with a derived band.
+// series_decompose_forecast returns ONE series. There are no built-in confidence bounds, so the band
+// is forecast +/- 2 standard deviations of the training-window residuals.
+// 'linefit' keeps a growth trend. The default ('avg') would flatten it.
+let history = 4d;
+let horizon = 48h;
+let step = 1h;
+let pts = toint(horizon / step);
+AzureMetrics
+| where TimeGenerated > ago(history)
+| where ResourceProvider == "MICROSOFT.APIMANAGEMENT" and MetricName == "CpuPercent_Gateway"
+| where Resource =~ "__GATEWAY__"
+| make-series y = avg(Average) default = 0
+    on TimeGenerated from bin(ago(history), step) to now() + horizon step step
+    by Resource
+| extend forecast = series_decompose_forecast(y, pts, -1, 'linefit')
+| extend resid = series_subtract(array_slice(y, 0, -(pts + 1)), array_slice(forecast, 0, -(pts + 1)))
+| extend sd = todouble(series_stats_dynamic(resid).stdev)
+| extend upper = series_add(forecast, repeat(2 * sd, array_length(forecast)))
+| extend lower = series_subtract(forecast, repeat(2 * sd, array_length(forecast)))
+| project TimeGenerated, y, forecast, upper, lower, Resource
+| render timechart

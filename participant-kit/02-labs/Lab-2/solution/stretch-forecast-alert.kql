@@ -1,0 +1,20 @@
+// Lab 2 stretch (you build it properly in Lab 5 task 4) - Alert query: does the forecast band reach 75 percent in the next 24 hours?
+// A log search alert reads at most 2 days of data, whatever the query says. This query therefore uses a
+// 2-day history and is self-contained: calling your saved 4-day function from an alert rule would be cut
+// to 2 days silently and give a different answer than it does in Logs.
+// Use "Number of results > 0" as the alert condition and set "Override query time range" to 2 days.
+// For a test trigger, lower the limit to a value below today's CPU, confirm the alert fires, then restore 75.
+let limit = 75.0;
+AzureMetrics
+| where TimeGenerated > ago(2d)
+| where ResourceProvider == "MICROSOFT.APIMANAGEMENT" and MetricName == "CpuPercent_Gateway"
+| where Resource =~ "__GATEWAY__"
+| make-series y = avg(Average) default = 0 on TimeGenerated from bin(ago(2d), 1h) to now() + 24h step 1h by Resource
+| extend forecast = series_decompose_forecast(y, 24, -1, 'linefit')
+| extend resid = series_subtract(array_slice(y, 0, -25), array_slice(forecast, 0, -25))
+| extend sd = todouble(series_stats_dynamic(resid).stdev)
+| mv-expand TimeGenerated to typeof(datetime), forecast to typeof(double)
+| where TimeGenerated > now()
+| summarize PeakForecast = round(max(forecast), 1), Band = round(2 * max(sd), 1) by Resource
+| extend PeakUpper = round(PeakForecast + Band, 1)
+| where PeakUpper > limit

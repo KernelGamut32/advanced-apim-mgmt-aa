@@ -1,0 +1,96 @@
+{
+  "description": "Lab 3 state after task 5: round-robin pool with session affinity.",
+  "tokens": [
+    "APIM_ID",
+    "SEAT",
+    "PRIMARY_BACKEND_HOST",
+    "SECONDARY_BACKEND_HOST",
+    "ECHO_AUDIENCE",
+    "GATEWAY_IDENTITY_CLIENT_ID"
+  ],
+  "items": [
+    {
+      "name": "backend __SEAT__-echo-primary",
+      "path": "/backends/__SEAT__-echo-primary",
+      "body": {
+        "properties": {
+          "title": "__SEAT__ echo primary",
+          "description": "Lab 3 primary echo backend for seat __SEAT__.",
+          "url": "https://__PRIMARY_BACKEND_HOST__/api/__SEAT__",
+          "protocol": "http",
+          "circuitBreaker": {
+            "rules": [
+              {
+                "name": "__SEAT__Breaker",
+                "failureCondition": {
+                  "count": 3,
+                  "interval": "PT1M",
+                  "statusCodeRanges": [
+                    {
+                      "min": 500,
+                      "max": 599
+                    }
+                  ],
+                  "errorReasons": [
+                    "Server errors"
+                  ]
+                },
+                "tripDuration": "PT2M",
+                "acceptRetryAfter": false
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "backend __SEAT__-echo-secondary",
+      "path": "/backends/__SEAT__-echo-secondary",
+      "body": {
+        "properties": {
+          "title": "__SEAT__ echo secondary",
+          "description": "Lab 3 secondary echo backend for seat __SEAT__.",
+          "url": "https://__SECONDARY_BACKEND_HOST__/api/__SEAT__",
+          "protocol": "http"
+        }
+      }
+    },
+    {
+      "name": "pool __SEAT__-echo-pool (roundrobin, session affinity)",
+      "path": "/backends/__SEAT__-echo-pool",
+      "body": {
+        "properties": {
+          "title": "__SEAT__ echo pool",
+          "description": "Lab 3 pool for seat __SEAT__ (roundrobin).",
+          "type": "Pool",
+          "pool": {
+            "services": [
+              {
+                "id": "__APIM_ID__/backends/__SEAT__-echo-primary",
+                "priority": 1,
+                "weight": 1
+              },
+              {
+                "id": "__APIM_ID__/backends/__SEAT__-echo-secondary",
+                "priority": 1,
+                "weight": 1
+              }
+            ],
+            "sessionAffinity": {
+              "sessionId": {
+                "source": "cookie",
+                "name": "SessionId"
+              }
+            }
+          }
+        }
+      },
+      "apiVersion": "2025-03-01-preview"
+    },
+    {
+      "name": "api policy __SEAT__-echo",
+      "path": "/apis/__SEAT__-echo/policies/policy",
+      "policyFile": "policies/pool.xml"
+    }
+  ]
+}

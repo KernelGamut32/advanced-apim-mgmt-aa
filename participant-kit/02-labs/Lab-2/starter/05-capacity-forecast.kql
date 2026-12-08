@@ -1,0 +1,19 @@
+// Lab 2 task 5 - 48-hour forecast with a derived band.
+// The series already runs 48 hours past now (those points are 0 until the forecast fills them).
+// TODO 1: | extend forecast = series_decompose_forecast(y, pts, -1, 'linefit')
+// TODO 2: residuals of the training window:
+//         | extend resid = series_subtract(array_slice(y, 0, -(pts + 1)), array_slice(forecast, 0, -(pts + 1)))
+// TODO 3: sd = todouble(series_stats_dynamic(resid).stdev), then upper and lower = forecast +/- 2 * sd
+// TODO 4: project TimeGenerated, y, forecast, upper, lower, Resource and render timechart
+let history = 4d;
+let horizon = 48h;
+let step = 1h;
+let pts = toint(horizon / step);
+AzureMetrics
+| where TimeGenerated > ago(history)
+| where ResourceProvider == "MICROSOFT.APIMANAGEMENT" and MetricName == "CpuPercent_Gateway"
+| where Resource =~ "__GATEWAY__"
+| make-series y = avg(Average) default = 0
+    on TimeGenerated from bin(ago(history), step) to now() + horizon step step
+    by Resource
+| render timechart

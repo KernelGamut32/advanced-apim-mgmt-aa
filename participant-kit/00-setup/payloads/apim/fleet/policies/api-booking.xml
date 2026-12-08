@@ -1,0 +1,21 @@
+<policies>
+    <!--
+        Booking API policy.
+        forward-request gives the backend 3 seconds. Slower calls fail inside API Management,
+        which produces gateway-sourced errors (no backend response code) for Lab 1 task 4.
+    -->
+    <inbound>
+        <base />
+        <set-backend-service backend-id="fleet-pool" />
+        <authentication-managed-identity resource="__ECHO_AUDIENCE__" client-id="__GATEWAY_IDENTITY_CLIENT_ID__" />
+    </inbound>
+    <backend>
+        <forward-request timeout="3" />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

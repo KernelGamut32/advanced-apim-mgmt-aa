@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "category": "APIM Class",
+    "displayName": "__SEAT___apim_error_top",
+    "functionAlias": "__SEAT___apim_error_top",
+    "query": "// apim_error_top - failures raised by API Management itself, grouped by error source and reason.\nApiManagementGatewayLogs\n| where IsRequestSuccess == false\n    and (isnull(BackendResponseCode) or BackendResponseCode < 400)\n    and ResponseCode >= 400\n| summarize Failures = count(), Apis = make_set(ApiId, 10) by LastErrorSource, LastErrorReason, ResponseCode\n| order by Failures desc\n",
+    "version": 2
+  }
+}

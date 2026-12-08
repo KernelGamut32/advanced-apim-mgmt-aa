@@ -1,0 +1,12 @@
+// Lab 2 task 3 (chart) - The same series drawn as an anomaly chart. Run this first to SEE the drop.
+let lookback = 4d;
+let step = 15m;
+union isfuzzy=true
+    workspace("__WORKSPACE_WEST__").ApiManagementGatewayLogs,
+    workspace("__WORKSPACE_EAST__").ApiManagementGatewayLogs
+| where TimeGenerated > ago(lookback)
+| make-series Requests = count() default = 0
+    on TimeGenerated from bin(ago(lookback), step) to bin(now(), step) step step
+    by Region
+| extend (Flags, Score, Baseline) = series_decompose_anomalies(Requests, 2.5, -1, 'linefit')
+| render anomalychart with (anomalycolumns = Flags, title = "Requests per 15 minutes by region")

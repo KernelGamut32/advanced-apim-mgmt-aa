@@ -1,0 +1,41 @@
+<policies>
+    <!--
+        TRAINING DEVICE for Demo 3.A and Lab 5.
+        Burns gateway CPU inside a policy expression so that a handful of virtual users can
+        push CPU Percentage of Gateway high enough to trigger autoscale. No backend is called.
+        work = number of 1,000,000-iteration units per request (1 to 400, default 20).
+        Never deploy a policy like this to production.
+    -->
+    <inbound>
+        <base />
+        <return-response>
+            <set-status code="200" reason="OK" />
+            <set-header name="Content-Type" exists-action="override">
+                <value>application/json</value>
+            </set-header>
+            <set-body>@{
+                int units = 20;
+                int.TryParse(context.Request.Url.Query.GetValueOrDefault("work", "20"), out units);
+                units = Math.Max(1, Math.Min(400, units));
+                long acc = 17;
+                for (int u = 0; u != units; u++)
+                {
+                    for (int i = 0; i != 1000000; i++)
+                    {
+                        acc = (acc * 31 + i) % 1000003;
+                    }
+                }
+                return new JObject(new JProperty("work", units), new JProperty("checksum", acc)).ToString();
+            }</set-body>
+        </return-response>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

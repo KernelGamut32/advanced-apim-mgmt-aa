@@ -1,0 +1,15 @@
+// Lab 4 task 4 - Every API Management custom domain certificate in the fleet, soonest expiry first.
+// Run in Azure Resource Graph Explorer (portal), or from PowerShell:
+//   Invoke-ResourceGraphQuery -QueryFile ./solution/04-cert-expiry.arg.kql -SubscriptionId $Lab.SubscriptionId | Format-Table
+// Built-in *.azure-api.net host names carry no certificate details, so the isnotempty filter drops them.
+resources
+| where type =~ 'microsoft.apimanagement/service'
+| mv-expand hostname = properties.hostnameConfigurations
+| where isnotempty(hostname.certificate.expiry)
+| extend Expiry = todatetime(hostname.certificate.expiry)
+| extend DaysUntilExpiry = datetime_diff('day', Expiry, now())
+| project Gateway = name, ResourceGroup = resourceGroup, HostName = tostring(hostname.hostName),
+    HostType = tostring(hostname.type), CertificateSource = tostring(hostname.certificateSource),
+    KeyVaultSecretId = tostring(hostname.keyVaultId), Thumbprint = tostring(hostname.certificate.thumbprint),
+    Expiry, DaysUntilExpiry
+| order by DaysUntilExpiry asc

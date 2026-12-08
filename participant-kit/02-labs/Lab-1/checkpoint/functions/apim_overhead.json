@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "category": "APIM Class",
+    "displayName": "__SEAT___apim_overhead",
+    "functionAlias": "__SEAT___apim_overhead",
+    "query": "// apim_overhead - average TotalTime, BackendTime and gateway overhead (TotalTime - BackendTime) per API.\nApiManagementGatewayLogs\n| where isnotempty(BackendUrl)\n| summarize\n    Requests = count(),\n    avgTotalTime = round(avg(TotalTime), 1),\n    avgBackendTime = round(avg(BackendTime), 1),\n    apimOverhead = round(avg(TotalTime - BackendTime), 1)\n    by ApiId\n| order by apimOverhead desc\n",
+    "version": 2
+  }
+}

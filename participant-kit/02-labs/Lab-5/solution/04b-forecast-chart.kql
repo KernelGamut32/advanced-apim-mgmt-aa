@@ -1,0 +1,12 @@
+// Lab 5 task 4 - The same 2-day forecast as a chart, so you can see what the alert sees.
+AzureMetrics
+| where TimeGenerated > ago(2d)
+| where ResourceProvider == "MICROSOFT.APIMANAGEMENT" and MetricName == "CpuPercent_Gateway"
+| where Resource =~ "__GATEWAY__"
+| make-series y = avg(Average) default = 0 on TimeGenerated from bin(ago(2d), 1h) to now() + 24h step 1h by Resource
+| extend forecast = series_decompose_forecast(y, 24, -1, 'linefit')
+| extend resid = series_subtract(array_slice(y, 0, -25), array_slice(forecast, 0, -25))
+| extend sd = todouble(series_stats_dynamic(resid).stdev)
+| extend upper = series_add(forecast, repeat(2 * sd, array_length(forecast)))
+| project TimeGenerated, y, forecast, upper, Resource
+| render timechart

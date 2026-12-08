@@ -1,0 +1,32 @@
+{
+  "subscriptionId": "00000000-0000-0000-0000-000000000000",
+  "resourceGroup": "",
+  "prefix": "apimlab",
+  "suffix": "",
+  "primaryLocation": "westus2",
+  "secondaryLocation": "eastus",
+  "publisherEmail": "you@example.com",
+  "publisherName": "APIM lab rerun",
+  "dnsZoneName": "apimlab.example.com",
+  "dnsZoneResourceGroup": "rg-dns",
+  "classDay1StartUtc": "2026-12-14T17:00:00Z",
+  "teamsWebhookUrl": "",
+  "notificationEmail": "you@example.com",
+  "loadTest": {
+    "users": 40,
+    "pacingSeconds": 1,
+    "workUnits": 20,
+    "runTimeSeconds": 5400
+  },
+  "pods": [
+    {
+      "id": "hub",
+      "seats": [
+        "s00"
+      ]
+    }
+  ],
+  "seatUsers": {
+    "s00": "you@example.com"
+  }
+}

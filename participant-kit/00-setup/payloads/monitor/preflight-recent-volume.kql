@@ -1,0 +1,6 @@
+// Preflight: is every gateway writing gateway logs right now?
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(30m)
+| parse _ResourceId with * "/service/" Gateway
+| summarize Requests = count(), Latest = max(TimeGenerated) by Gateway, Region
+| order by Gateway asc

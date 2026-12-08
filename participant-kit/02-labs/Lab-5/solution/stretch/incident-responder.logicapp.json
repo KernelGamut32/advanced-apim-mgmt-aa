@@ -1,0 +1,267 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "Lab 5 stretch - On a Sev 1 alert: reads the gateway's state from Azure Resource Manager and the last 15 minutes of gateway logs with a managed identity, then posts an incident card to Teams."
+  },
+  "parameters": {
+    "logicAppName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the Logic App."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]"
+    },
+    "seat": {
+      "type": "string",
+      "metadata": {
+        "description": "Seat prefix, for example s07."
+      }
+    },
+    "teamsWebhookUrl": {
+      "type": "securestring",
+      "metadata": {
+        "description": "Teams Workflows webhook URL. Stored as a secure parameter."
+      }
+    },
+    "apimId": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource ID of the gateway to describe in the card."
+      }
+    },
+    "workspaceCustomerId": {
+      "type": "string",
+      "metadata": {
+        "description": "Workspace ID (GUID) of the Log Analytics workspace that holds the gateway logs."
+      }
+    },
+    "alertIdentityId": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource ID of the user-assigned managed identity the Logic App uses to read Azure and logs."
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2019-05-01",
+      "name": "[parameters('logicAppName')]",
+      "location": "[parameters('location')]",
+      "tags": {
+        "classSeat": "[parameters('seat')]",
+        "classLab": "lab5-stretch"
+      },
+      "properties": {
+        "state": "Enabled",
+        "parameters": {
+          "teamsWebhookUrl": {
+            "value": "[parameters('teamsWebhookUrl')]"
+          },
+          "seat": {
+            "value": "[parameters('seat')]"
+          },
+          "apimId": {
+            "value": "[parameters('apimId')]"
+          },
+          "workspaceCustomerId": {
+            "value": "[parameters('workspaceCustomerId')]"
+          },
+          "alertIdentityId": {
+            "value": "[parameters('alertIdentityId')]"
+          }
+        },
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "teamsWebhookUrl": {
+              "type": "SecureString"
+            },
+            "seat": {
+              "type": "String"
+            },
+            "apimId": {
+              "type": "String"
+            },
+            "workspaceCustomerId": {
+              "type": "String"
+            },
+            "alertIdentityId": {
+              "type": "String"
+            }
+          },
+          "triggers": {
+            "manual": {
+              "type": "Request",
+              "kind": "Http",
+              "inputs": {
+                "schema": {}
+              }
+            }
+          },
+          "actions": {
+            "Get_gateway": {
+              "type": "Http",
+              "runAfter": {},
+              "inputs": {
+                "method": "GET",
+                "uri": "https://management.azure.com@{parameters('apimId')}?api-version=2024-05-01",
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "identity": "@parameters('alertIdentityId')",
+                  "audience": "https://management.azure.com/"
+                }
+              }
+            },
+            "Query_last_15_minutes": {
+              "type": "Http",
+              "runAfter": {
+                "Get_gateway": [
+                  "Succeeded",
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "inputs": {
+                "method": "POST",
+                "uri": "https://api.loganalytics.io/v1/workspaces/@{parameters('workspaceCustomerId')}/query",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "query": "ApiManagementGatewayLogs | where TimeGenerated > ago(15m) | where _ResourceId has '@{last(split(parameters('apimId'), '/'))}' | summarize Requests = count(), Failures = countif(ResponseCode >= 500), P95Ms = percentile(TotalTime, 95) by ApiId, OperationId, BackendId, LastErrorReason | top 12 by Failures desc"
+                },
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "identity": "@parameters('alertIdentityId')",
+                  "audience": "https://api.loganalytics.io"
+                }
+              }
+            },
+            "Post_incident_card_to_Teams": {
+              "type": "Http",
+              "runAfter": {
+                "Query_last_15_minutes": [
+                  "Succeeded",
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "inputs": {
+                "method": "POST",
+                "uri": "@parameters('teamsWebhookUrl')",
+                "headers": {
+                  "Content-Type": "application/json"
+                },
+                "body": {
+                  "type": "message",
+                  "attachments": [
+                    {
+                      "contentType": "application/vnd.microsoft.card.adaptive",
+                      "contentUrl": null,
+                      "content": {
+                        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                        "type": "AdaptiveCard",
+                        "version": "1.4",
+                        "msteams": {
+                          "width": "Full"
+                        },
+                        "body": [
+                          {
+                            "type": "TextBlock",
+                            "size": "Large",
+                            "weight": "Bolder",
+                            "wrap": true,
+                            "color": "Attention",
+                            "text": "INCIDENT @{coalesce(triggerBody()?['data']?['essentials']?['severity'], 'Sev?')}: @{coalesce(triggerBody()?['data']?['essentials']?['alertRule'], 'unknown rule')}"
+                          },
+                          {
+                            "type": "FactSet",
+                            "facts": [
+                              {
+                                "title": "Seat",
+                                "value": "@{parameters('seat')}"
+                              },
+                              {
+                                "title": "Condition",
+                                "value": "@{coalesce(triggerBody()?['data']?['essentials']?['monitorCondition'], 'Fired')} at @{coalesce(triggerBody()?['data']?['essentials']?['firedDateTime'], 'unknown')}"
+                              },
+                              {
+                                "title": "Gateway",
+                                "value": "@{coalesce(body('Get_gateway')?['name'], last(split(parameters('apimId'), '/')))}"
+                              },
+                              {
+                                "title": "Tier and units",
+                                "value": "@{coalesce(body('Get_gateway')?['sku']?['name'], 'unknown')} x @{coalesce(body('Get_gateway')?['sku']?['capacity'], 0)}"
+                              },
+                              {
+                                "title": "Gateway state",
+                                "value": "@{coalesce(body('Get_gateway')?['properties']?['provisioningState'], 'unknown')}"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "TextBlock",
+                            "weight": "Bolder",
+                            "wrap": true,
+                            "text": "Last 15 minutes of ApiManagementGatewayLogs, top failing operations (columns, then rows, as JSON)"
+                          },
+                          {
+                            "type": "TextBlock",
+                            "wrap": true,
+                            "fontType": "Monospace",
+                            "size": "Small",
+                            "text": "@{take(string(body('Query_last_15_minutes')?['tables']?[0]?['columns']), 600)}"
+                          },
+                          {
+                            "type": "TextBlock",
+                            "wrap": true,
+                            "fontType": "Monospace",
+                            "size": "Small",
+                            "text": "@{take(string(body('Query_last_15_minutes')?['tables']?[0]?['rows']), 3000)}"
+                          }
+                        ],
+                        "actions": [
+                          {
+                            "type": "Action.OpenUrl",
+                            "title": "Open Azure Monitor alerts",
+                            "url": "https://portal.azure.com/#view/Microsoft_Azure_Monitoring/AzureMonitoringBrowseBlade/~/alertsV2"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs"
+                  ]
+                }
+              }
+            }
+          },
+          "outputs": {}
+        }
+      },
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {
+          "[parameters('alertIdentityId')]": {}
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "logicAppId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Logic/workflows', parameters('logicAppName'))]"
+    }
+  }
+}

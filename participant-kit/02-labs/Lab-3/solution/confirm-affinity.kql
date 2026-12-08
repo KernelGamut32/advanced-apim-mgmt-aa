@@ -1,0 +1,6 @@
+// Lab 3 task 5 - Session affinity: your 50 replayed requests should all show one backend.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(20m) and ApiId == "__SEAT__-echo" and OperationId == "ok"
+| extend BackendHost = tostring(parse_url(BackendUrl).Host)
+| summarize Requests = count(), First = min(TimeGenerated), Last = max(TimeGenerated) by BackendId, BackendHost
+| order by Requests desc

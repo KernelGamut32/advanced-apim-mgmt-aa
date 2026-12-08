@@ -1,0 +1,17 @@
+// Lab 2 task 2 - Flag any gateway whose p95 is more than 1.5 times the fleet median.
+// toscalar() turns the fleet median into a single threshold value.
+let fleet = materialize(
+    union isfuzzy=true
+        workspace("__WORKSPACE_WEST__").ApiManagementGatewayLogs,
+        workspace("__WORKSPACE_EAST__").ApiManagementGatewayLogs
+    | where TimeGenerated > ago(4h)
+    | parse _ResourceId with * "/service/" Gateway
+    | summarize Requests = count(), Errors = countif(ResponseCode >= 500), p95 = percentile(TotalTime, 95) by Gateway, Region
+    | extend ErrorRatePct = round(100.0 * Errors / Requests, 2));
+let fleetMedianP95 = toscalar(fleet | summarize percentile(p95, 50));
+fleet
+| extend FleetMedianP95 = fleetMedianP95
+| extend Ratio = round(todouble(p95) / fleetMedianP95, 2)
+| extend Outlier = Ratio > 1.5
+| project Gateway, Region, Requests, ErrorRatePct, p95, FleetMedianP95, Ratio, Outlier
+| order by Ratio desc

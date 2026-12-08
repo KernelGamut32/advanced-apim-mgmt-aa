@@ -1,0 +1,11 @@
+// Lab 1 task 2 - p50, p90, p95 and p99 of TotalTime by API for the last hour, as a time chart.
+// Tip: after it renders, pick one percentile at a time in the chart's Y-axis control.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(1h)
+| summarize
+    p50 = percentile(TotalTime, 50),
+    p90 = percentile(TotalTime, 90),
+    p95 = percentile(TotalTime, 95),
+    p99 = percentile(TotalTime, 99)
+    by ApiId, bin(TimeGenerated, 5m)
+| render timechart

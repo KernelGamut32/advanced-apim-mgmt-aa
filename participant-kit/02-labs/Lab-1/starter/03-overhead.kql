@@ -1,0 +1,11 @@
+// Lab 1 task 3 - Where do the milliseconds go?
+// TODO 1: add avgBackendTime = round(avg(BackendTime), 1)
+// TODO 2: add apimOverhead   = round(avg(TotalTime - BackendTime), 1)
+// TODO 3: sort so the API with the largest overhead comes first.
+ApiManagementGatewayLogs
+| where TimeGenerated > ago(1h)
+| where isnotempty(BackendUrl)            // only requests that reached a backend
+| summarize
+    Requests = count(),
+    avgTotalTime = round(avg(TotalTime), 1)
+    by ApiId

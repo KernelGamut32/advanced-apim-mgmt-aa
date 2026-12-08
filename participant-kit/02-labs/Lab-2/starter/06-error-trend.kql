@@ -1,0 +1,11 @@
+// Lab 2 task 6 - Error rates that rise every day.
+// This gives one row per API per day, sorted. prev() can now compare each row with the one above it.
+// TODO 1: | extend PrevApi = prev(ApiId), PrevRate = prev(ErrorRatePct)
+// TODO 2: | extend Rose = iff(ApiId == PrevApi and ErrorRatePct > PrevRate, 1, 0)
+// TODO 3: per ApiId count the days and sum Rose; keep APIs with 4 days and 3 rising steps.
+FleetGatewayLogs
+| where TimeGenerated between (startofday(ago(4d)) .. startofday(now()))
+| where ApiId in ("flight-status", "loyalty", "booking", "baggage", "checkin")
+| summarize Requests = count(), Errors = countif(ResponseCode >= 500) by ApiId, Day = bin(TimeGenerated, 1d)
+| extend ErrorRatePct = round(100.0 * Errors / Requests, 3)
+| order by ApiId asc, Day asc

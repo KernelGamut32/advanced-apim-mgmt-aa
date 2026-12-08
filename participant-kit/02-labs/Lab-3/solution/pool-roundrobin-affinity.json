@@ -1,0 +1,27 @@
+{
+  "properties": {
+    "title": "__SEAT__ echo pool",
+    "description": "Lab 3 pool for seat __SEAT__ (roundrobin).",
+    "type": "Pool",
+    "pool": {
+      "services": [
+        {
+          "id": "__APIM_ID__/backends/__SEAT__-echo-primary",
+          "priority": 1,
+          "weight": 1
+        },
+        {
+          "id": "__APIM_ID__/backends/__SEAT__-echo-secondary",
+          "priority": 1,
+          "weight": 1
+        }
+      ],
+      "sessionAffinity": {
+        "sessionId": {
+          "source": "cookie",
+          "name": "SessionId"
+        }
+      }
+    }
+  }
+}

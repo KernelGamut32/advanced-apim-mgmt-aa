@@ -1,0 +1,548 @@
+{
+  "description": "Fleet configuration applied to every gateway: backends, pool, products, the five airline APIs, subscriptions and Application Insights logging.",
+  "tokens": [
+    "APIM_ID",
+    "PRI",
+    "SEC",
+    "FLEET_PRIMARY_HOST",
+    "FLEET_SECONDARY_HOST",
+    "ECHO_AUDIENCE",
+    "GATEWAY_IDENTITY_CLIENT_ID",
+    "FLIGHT_STATUS_BACKEND",
+    "APPINSIGHTS_ID",
+    "APPINSIGHTS_CONNECTION_STRING",
+    "KEYVAULT_URI"
+  ],
+  "items": [
+    {
+      "name": "backend fleet-__PRI__",
+      "path": "/backends/fleet-__PRI__",
+      "body": {
+        "properties": {
+          "title": "Fleet backend __PRI__",
+          "description": "Shared fleet backend in the primary region (hub pod Function App).",
+          "url": "https://__FLEET_PRIMARY_HOST__/api/fleet",
+          "protocol": "http"
+        }
+      }
+    },
+    {
+      "name": "backend fleet-__SEC__",
+      "path": "/backends/fleet-__SEC__",
+      "body": {
+        "properties": {
+          "title": "Fleet backend __SEC__",
+          "description": "Shared fleet backend in the secondary region (hub pod Function App).",
+          "url": "https://__FLEET_SECONDARY_HOST__/api/fleet",
+          "protocol": "http"
+        }
+      }
+    },
+    {
+      "name": "backend pool fleet-pool",
+      "path": "/backends/fleet-pool",
+      "body": {
+        "properties": {
+          "title": "Fleet pool",
+          "description": "Round-robin pool of both regional fleet backends.",
+          "type": "Pool",
+          "pool": {
+            "services": [
+              {
+                "id": "__APIM_ID__/backends/fleet-__PRI__"
+              },
+              {
+                "id": "__APIM_ID__/backends/fleet-__SEC__"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "backend legacy-partner-feed (plain http, for the Lab 3 compliance check)",
+      "path": "/backends/legacy-partner-feed",
+      "body": {
+        "properties": {
+          "title": "Legacy partner feed",
+          "description": "Left over from a migration. Uses plain HTTP. No API references it.",
+          "url": "http://legacy-partner-feed.example.com/api",
+          "protocol": "http"
+        }
+      },
+      "only": "v2"
+    },
+    {
+      "name": "product fleet-standard",
+      "path": "/products/fleet-standard",
+      "body": {
+        "properties": {
+          "displayName": "Fleet Standard",
+          "description": "First-party channels: web, mobile and airport kiosks.",
+          "subscriptionRequired": true,
+          "approvalRequired": false,
+          "state": "published"
+        }
+      }
+    },
+    {
+      "name": "product policy fleet-standard",
+      "path": "/products/fleet-standard/policies/policy",
+      "policyFile": "policies/product-fleet-standard.xml"
+    },
+    {
+      "name": "product partner-burst",
+      "path": "/products/partner-burst",
+      "body": {
+        "properties": {
+          "displayName": "Partner Burst",
+          "description": "Partners with a per-minute rate limit.",
+          "subscriptionRequired": true,
+          "approvalRequired": false,
+          "state": "published"
+        }
+      }
+    },
+    {
+      "name": "product policy partner-burst",
+      "path": "/products/partner-burst/policies/policy",
+      "policyFile": "policies/product-partner-burst.xml"
+    },
+    {
+      "name": "product partner-trial",
+      "path": "/products/partner-trial",
+      "body": {
+        "properties": {
+          "displayName": "Partner Trial",
+          "description": "Trial partners with an hourly call quota.",
+          "subscriptionRequired": true,
+          "approvalRequired": false,
+          "state": "published"
+        }
+      }
+    },
+    {
+      "name": "product policy partner-trial",
+      "path": "/products/partner-trial/policies/policy",
+      "policyFile": "policies/product-partner-trial.xml"
+    },
+    {
+      "name": "api flight-status",
+      "path": "/apis/flight-status",
+      "body": {
+        "properties": {
+          "displayName": "Flight Status",
+          "description": "Flight and departure status.",
+          "path": "flight-status",
+          "protocols": [
+            "https"
+          ],
+          "subscriptionRequired": true
+        }
+      }
+    },
+    {
+      "name": "operation flight-status/get-flight",
+      "path": "/apis/flight-status/operations/get-flight",
+      "body": {
+        "properties": {
+          "displayName": "Get flight",
+          "method": "GET",
+          "urlTemplate": "/flights/{flightNumber}",
+          "templateParameters": [
+            {
+              "name": "flightNumber",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "operation flight-status/get-departures",
+      "path": "/apis/flight-status/operations/get-departures",
+      "body": {
+        "properties": {
+          "displayName": "Get departures",
+          "method": "GET",
+          "urlTemplate": "/airports/{airportCode}/departures",
+          "templateParameters": [
+            {
+              "name": "airportCode",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "api policy flight-status",
+      "path": "/apis/flight-status/policies/policy",
+      "policyFile": "policies/api-flight-status.xml"
+    },
+    {
+      "name": "product link fleet-standard to flight-status",
+      "path": "/products/fleet-standard/apis/flight-status",
+      "noWait": true
+    },
+    {
+      "name": "product link partner-burst to flight-status",
+      "path": "/products/partner-burst/apis/flight-status",
+      "noWait": true
+    },
+    {
+      "name": "product link partner-trial to flight-status",
+      "path": "/products/partner-trial/apis/flight-status",
+      "noWait": true
+    },
+    {
+      "name": "api loyalty",
+      "path": "/apis/loyalty",
+      "body": {
+        "properties": {
+          "displayName": "Loyalty",
+          "description": "Loyalty balance and redemptions.",
+          "path": "loyalty",
+          "protocols": [
+            "https"
+          ],
+          "subscriptionRequired": true
+        }
+      }
+    },
+    {
+      "name": "operation loyalty/get-balance",
+      "path": "/apis/loyalty/operations/get-balance",
+      "body": {
+        "properties": {
+          "displayName": "Get balance",
+          "method": "GET",
+          "urlTemplate": "/members/{memberId}/balance",
+          "templateParameters": [
+            {
+              "name": "memberId",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "operation loyalty/post-redemption",
+      "path": "/apis/loyalty/operations/post-redemption",
+      "body": {
+        "properties": {
+          "displayName": "Create redemption",
+          "method": "POST",
+          "urlTemplate": "/members/{memberId}/redemptions",
+          "templateParameters": [
+            {
+              "name": "memberId",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "api policy loyalty",
+      "path": "/apis/loyalty/policies/policy",
+      "policyFile": "policies/api-pooled.xml"
+    },
+    {
+      "name": "product link fleet-standard to loyalty",
+      "path": "/products/fleet-standard/apis/loyalty",
+      "noWait": true
+    },
+    {
+      "name": "product link partner-burst to loyalty",
+      "path": "/products/partner-burst/apis/loyalty",
+      "noWait": true
+    },
+    {
+      "name": "product link partner-trial to loyalty",
+      "path": "/products/partner-trial/apis/loyalty",
+      "noWait": true
+    },
+    {
+      "name": "api booking",
+      "path": "/apis/booking",
+      "body": {
+        "properties": {
+          "displayName": "Booking",
+          "description": "Reservations.",
+          "path": "booking",
+          "protocols": [
+            "https"
+          ],
+          "subscriptionRequired": true
+        }
+      }
+    },
+    {
+      "name": "operation booking/create-reservation",
+      "path": "/apis/booking/operations/create-reservation",
+      "body": {
+        "properties": {
+          "displayName": "Create reservation",
+          "method": "POST",
+          "urlTemplate": "/reservations",
+          "templateParameters": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "operation booking/get-reservation",
+      "path": "/apis/booking/operations/get-reservation",
+      "body": {
+        "properties": {
+          "displayName": "Get reservation",
+          "method": "GET",
+          "urlTemplate": "/reservations/{pnr}",
+          "templateParameters": [
+            {
+              "name": "pnr",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "api policy booking",
+      "path": "/apis/booking/policies/policy",
+      "policyFile": "policies/api-booking.xml"
+    },
+    {
+      "name": "product link fleet-standard to booking",
+      "path": "/products/fleet-standard/apis/booking",
+      "noWait": true
+    },
+    {
+      "name": "product link partner-burst to booking",
+      "path": "/products/partner-burst/apis/booking",
+      "noWait": true
+    },
+    {
+      "name": "product link partner-trial to booking",
+      "path": "/products/partner-trial/apis/booking",
+      "noWait": true
+    },
+    {
+      "name": "api baggage",
+      "path": "/apis/baggage",
+      "body": {
+        "properties": {
+          "displayName": "Baggage",
+          "description": "Bag tracking.",
+          "path": "baggage",
+          "protocols": [
+            "https"
+          ],
+          "subscriptionRequired": true
+        }
+      }
+    },
+    {
+      "name": "operation baggage/get-bag",
+      "path": "/apis/baggage/operations/get-bag",
+      "body": {
+        "properties": {
+          "displayName": "Get bag",
+          "method": "GET",
+          "urlTemplate": "/bags/{tagNumber}",
+          "templateParameters": [
+            {
+              "name": "tagNumber",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "api policy baggage",
+      "path": "/apis/baggage/policies/policy",
+      "policyFile": "policies/api-pooled.xml"
+    },
+    {
+      "name": "product link fleet-standard to baggage",
+      "path": "/products/fleet-standard/apis/baggage",
+      "noWait": true
+    },
+    {
+      "name": "product link partner-burst to baggage",
+      "path": "/products/partner-burst/apis/baggage",
+      "noWait": true
+    },
+    {
+      "name": "product link partner-trial to baggage",
+      "path": "/products/partner-trial/apis/baggage",
+      "noWait": true
+    },
+    {
+      "name": "api checkin",
+      "path": "/apis/checkin",
+      "body": {
+        "properties": {
+          "displayName": "Check-in",
+          "description": "Passenger check-in.",
+          "path": "checkin",
+          "protocols": [
+            "https"
+          ],
+          "subscriptionRequired": true
+        }
+      }
+    },
+    {
+      "name": "operation checkin/create-checkin",
+      "path": "/apis/checkin/operations/create-checkin",
+      "body": {
+        "properties": {
+          "displayName": "Create check-in",
+          "method": "POST",
+          "urlTemplate": "/checkins",
+          "templateParameters": [],
+          "responses": []
+        }
+      }
+    },
+    {
+      "name": "api policy checkin",
+      "path": "/apis/checkin/policies/policy",
+      "policyFile": "policies/api-checkin.xml"
+    },
+    {
+      "name": "product link fleet-standard to checkin",
+      "path": "/products/fleet-standard/apis/checkin",
+      "noWait": true
+    },
+    {
+      "name": "product link partner-burst to checkin",
+      "path": "/products/partner-burst/apis/checkin",
+      "noWait": true
+    },
+    {
+      "name": "product link partner-trial to checkin",
+      "path": "/products/partner-trial/apis/checkin",
+      "noWait": true
+    },
+    {
+      "name": "subscription web-app",
+      "path": "/subscriptions/web-app",
+      "body": {
+        "properties": {
+          "displayName": "web-app",
+          "scope": "__APIM_ID__/products/fleet-standard",
+          "state": "active"
+        }
+      }
+    },
+    {
+      "name": "subscription mobile-app",
+      "path": "/subscriptions/mobile-app",
+      "body": {
+        "properties": {
+          "displayName": "mobile-app",
+          "scope": "__APIM_ID__/products/fleet-standard",
+          "state": "active"
+        }
+      }
+    },
+    {
+      "name": "subscription kiosk",
+      "path": "/subscriptions/kiosk",
+      "body": {
+        "properties": {
+          "displayName": "kiosk",
+          "scope": "__APIM_ID__/products/fleet-standard",
+          "state": "active"
+        }
+      }
+    },
+    {
+      "name": "subscription partner-northwind",
+      "path": "/subscriptions/partner-northwind",
+      "body": {
+        "properties": {
+          "displayName": "partner-northwind",
+          "scope": "__APIM_ID__/products/partner-burst",
+          "state": "active"
+        }
+      }
+    },
+    {
+      "name": "subscription partner-fabrikam",
+      "path": "/subscriptions/partner-fabrikam",
+      "body": {
+        "properties": {
+          "displayName": "partner-fabrikam",
+          "scope": "__APIM_ID__/products/partner-trial",
+          "state": "active"
+        }
+      }
+    },
+    {
+      "name": "logger appinsights",
+      "path": "/loggers/appinsights",
+      "body": {
+        "properties": {
+          "loggerType": "applicationInsights",
+          "description": "Pod Application Insights (workspace-based).",
+          "resourceId": "__APPINSIGHTS_ID__",
+          "isBuffered": true,
+          "credentials": {
+            "connectionString": "__APPINSIGHTS_CONNECTION_STRING__"
+          }
+        }
+      }
+    },
+    {
+      "name": "diagnostic applicationinsights (all APIs)",
+      "path": "/diagnostics/applicationinsights",
+      "body": {
+        "properties": {
+          "loggerId": "__APIM_ID__/loggers/appinsights",
+          "alwaysLog": "allErrors",
+          "sampling": {
+            "samplingType": "fixed",
+            "percentage": 50
+          },
+          "verbosity": "information",
+          "httpCorrelationProtocol": "W3C",
+          "logClientIp": true
+        }
+      }
+    },
+    {
+      "name": "named value partner-feed-api-key (Key Vault reference)",
+      "path": "/namedValues/partner-feed-api-key",
+      "body": {
+        "properties": {
+          "displayName": "partner-feed-api-key",
+          "secret": true,
+          "keyVault": {
+            "secretIdentifier": "__KEYVAULT_URI__/secrets/partner-feed-api-key",
+            "identityClientId": "__GATEWAY_IDENTITY_CLIENT_ID__"
+          }
+        }
+      },
+      "only": "v2",
+      "optional": true
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+<policies>
+    <!--
+        Partner Trial product: 300 calls per hour per subscription. Exceeding it returns 403 (LastErrorSource quota).
+    -->
+    <inbound>
+        <base />
+        <quota calls="300" renewal-period="3600" />
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

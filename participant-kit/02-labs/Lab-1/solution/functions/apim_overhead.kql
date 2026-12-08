@@ -1,0 +1,10 @@
+// apim_overhead - average TotalTime, BackendTime and gateway overhead (TotalTime - BackendTime) per API.
+ApiManagementGatewayLogs
+| where isnotempty(BackendUrl)
+| summarize
+    Requests = count(),
+    avgTotalTime = round(avg(TotalTime), 1),
+    avgBackendTime = round(avg(BackendTime), 1),
+    apimOverhead = round(avg(TotalTime - BackendTime), 1)
+    by ApiId
+| order by apimOverhead desc

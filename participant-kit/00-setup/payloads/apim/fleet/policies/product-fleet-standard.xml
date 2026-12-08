@@ -1,0 +1,18 @@
+<policies>
+    <!--
+        Fleet Standard product: generous per-subscription rate limit.
+    -->
+    <inbound>
+        <base />
+        <rate-limit calls="3000" renewal-period="60" />
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

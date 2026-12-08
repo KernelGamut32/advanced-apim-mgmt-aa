@@ -1,0 +1,17 @@
+// Lab 1 task 6 - Top 10 operations by volume, error rate and p99, side by side.
+// The per-operation summary is computed once with materialize() and reused.
+let ops = materialize(
+    ApiManagementGatewayLogs
+    | where TimeGenerated > ago(4h)
+    | where isnotempty(OperationId)
+    | summarize Requests = count(), Errors = countif(ResponseCode >= 500), p99 = percentile(TotalTime, 99) by ApiId, OperationId
+    | extend ErrorRatePct = round(100.0 * Errors / Requests, 2)
+    | extend Operation = strcat(ApiId, "/", OperationId));
+let byVolume = ops | top 10 by Requests desc
+    | serialize Rank = row_number()
+    | project Rank, TopByVolume = strcat(Operation, "  (", Requests, ")");
+// TODO 1: let byErrorRate = ... (top 10 by ErrorRatePct, column TopByErrorRate)
+// TODO 2: let byP99       = ... (top 10 by p99, column TopByP99)
+// TODO 3: join the three on Rank with kind=fullouter and project the four columns.
+byVolume
+| order by Rank asc

@@ -1,0 +1,13 @@
+// Lab 4 task 5 - Alert query: custom domain certificates with fewer days left than the threshold.
+// Run it in Log Analytics (workspace __WORKSPACE_WEST__) to preview, then use it in a log search alert rule.
+// Inside a log query, Resource Graph is reached through arg(""). In an alert rule, mv-expand needs an explicit limit.
+// Threshold: set it BELOW the auto-renew trigger (30 days) so that a healthy, renewing certificate never alerts.
+let thresholdDays = 30;
+arg("").Resources
+| where type =~ 'microsoft.apimanagement/service'
+| mv-expand hostname = properties.hostnameConfigurations limit 400
+| where isnotempty(hostname.certificate.expiry)
+| extend HostName = tostring(hostname.hostName)
+| extend DaysUntilExpiry = datetime_diff('day', todatetime(hostname.certificate.expiry), now())
+| where DaysUntilExpiry < thresholdDays
+| project Gateway = name, HostName, DaysUntilExpiry

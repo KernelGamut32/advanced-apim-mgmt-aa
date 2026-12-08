@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "category": "APIM Class",
+    "displayName": "__SEAT___apim_error_trend",
+    "functionAlias": "__SEAT___apim_error_trend",
+    "query": "// apim_error_trend - APIs whose server error rate rose on each of the last 4 complete days.\nunion isfuzzy=true\n    workspace(\"__WORKSPACE_WEST__\").ApiManagementGatewayLogs,\n    workspace(\"__WORKSPACE_EAST__\").ApiManagementGatewayLogs\n| where TimeGenerated between (startofday(ago(4d)) .. startofday(now()))\n| summarize Requests = count(), Errors = countif(ResponseCode >= 500) by ApiId, Day = bin(TimeGenerated, 1d)\n| extend ErrorRatePct = round(100.0 * Errors / Requests, 3)\n| order by ApiId asc, Day asc\n| extend PrevApi = prev(ApiId), PrevRate = prev(ErrorRatePct)\n| extend Rose = iff(ApiId == PrevApi and ErrorRatePct > PrevRate, 1, 0)\n| summarize Days = count(), RisingSteps = sum(Rose), DailyErrorRatePct = make_list(ErrorRatePct) by ApiId\n| where Days == 4 and RisingSteps == 3\n",
+    "version": 2
+  }
+}

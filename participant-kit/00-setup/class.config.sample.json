@@ -1,0 +1,77 @@
+{
+  "subscriptionId": "00000000-0000-0000-0000-000000000000",
+  "resourceGroup": "",
+  "prefix": "aaapim",
+  "suffix": "",
+  "primaryLocation": "westus2",
+  "secondaryLocation": "eastus",
+  "publisherEmail": "instructor@example.com",
+  "publisherName": "Alaska Airlines Technical Training",
+  "dnsZoneName": "apimlab.example.com",
+  "dnsZoneResourceGroup": "rg-dns",
+  "classDay1StartUtc": "2026-12-14T17:00:00Z",
+  "teamsWebhookUrl": "",
+  "notificationEmail": "instructor@example.com",
+  "loadTest": {
+    "users": 40,
+    "pacingSeconds": 1,
+    "workUnits": 20,
+    "runTimeSeconds": 5400
+  },
+  "pods": [
+    {
+      "id": "hub",
+      "seats": [
+        "s00"
+      ]
+    },
+    {
+      "id": "pod1",
+      "seats": [
+        "s01",
+        "s02",
+        "s03",
+        "s04",
+        "s05"
+      ]
+    },
+    {
+      "id": "pod2",
+      "seats": [
+        "s06",
+        "s07",
+        "s08",
+        "s09",
+        "s10"
+      ]
+    },
+    {
+      "id": "pod3",
+      "seats": [
+        "s11",
+        "s12",
+        "s13",
+        "s14",
+        "s15"
+      ]
+    }
+  ],
+  "seatUsers": {
+    "s00": "instructor@contoso.com",
+    "s01": "",
+    "s02": "",
+    "s03": "",
+    "s04": "",
+    "s05": "",
+    "s06": "",
+    "s07": "",
+    "s08": "",
+    "s09": "",
+    "s10": "",
+    "s11": "",
+    "s12": "",
+    "s13": "",
+    "s14": "",
+    "s15": ""
+  }
+}

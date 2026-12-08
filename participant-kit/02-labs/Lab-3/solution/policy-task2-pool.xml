@@ -1,0 +1,16 @@
+<policies>
+    <!-- Lab 3 tasks 2 to 5: the API points at the load-balanced pool. -->
+    <inbound>
+        <base />
+        <set-backend-service backend-id="__SEAT__-echo-pool" />
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

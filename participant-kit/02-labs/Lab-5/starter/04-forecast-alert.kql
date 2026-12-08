@@ -1,0 +1,17 @@
+// Lab 5 task 4 - Alert query: will the CPU forecast band for __GATEWAY__ reach the limit within 24 hours?
+// This starter runs as it is and shows the forecast peak for the next 24 hours. Your job is the two TODOs.
+// Remember the two rules of alert queries: at most 2 days of data, and self-contained with literal ago().
+let limit = 75.0;
+AzureMetrics
+| where TimeGenerated > ago(2d)
+| where ResourceProvider == "MICROSOFT.APIMANAGEMENT" and MetricName == "CpuPercent_Gateway"
+| where Resource =~ "__GATEWAY__"
+| make-series y = avg(Average) default = 0 on TimeGenerated from bin(ago(2d), 1h) to now() + 24h step 1h by Resource
+| extend forecast = series_decompose_forecast(y, 24, -1, 'linefit')
+| extend resid = series_subtract(array_slice(y, 0, -25), array_slice(forecast, 0, -25))
+| extend sd = todouble(series_stats_dynamic(resid).stdev)
+| mv-expand TimeGenerated to typeof(datetime), forecast to typeof(double)
+| where TimeGenerated > now()
+| summarize PeakForecast = round(max(forecast), 1), Band = round(2 * max(sd), 1) by Resource
+// TODO 1: add PeakUpper = PeakForecast + Band (the top of the band).
+// TODO 2: keep the row only when PeakUpper is above limit, so that a healthy gateway returns no rows.

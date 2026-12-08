@@ -1,0 +1,15 @@
+// Lab 2 task 3 - Volume drops per region.
+// The series is built for you: one array of 15-minute request counts per region.
+// TODO 1: | extend (Flags, Score, Baseline) = series_decompose_anomalies(Requests, threshold, -1, 'linefit')
+// TODO 2: mv-expand TimeGenerated, Requests, Flags, Score and Baseline back into rows
+// TODO 3: keep the drops: where Flags == -1
+let lookback = 4d;
+let step = 15m;
+let threshold = 2.5;
+union isfuzzy=true
+    workspace("__WORKSPACE_WEST__").ApiManagementGatewayLogs,
+    workspace("__WORKSPACE_EAST__").ApiManagementGatewayLogs
+| where TimeGenerated > ago(lookback)
+| make-series Requests = count() default = 0
+    on TimeGenerated from bin(ago(lookback), step) to bin(now(), step) step step
+    by Region
