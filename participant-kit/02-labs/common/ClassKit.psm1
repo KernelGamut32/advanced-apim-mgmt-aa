@@ -108,8 +108,14 @@ function Test-AzResource {
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)] [string] $Url)
-    $null = & az rest --method get --url $Url --output none 2>$null
-    return ($LASTEXITCODE -eq 0)
+    $responseFile = New-KitTempFile -Content ''
+    try {
+        $null = & az rest --method get --url $Url --output-file $responseFile --output none 2>$null
+        return ($LASTEXITCODE -eq 0)
+    }
+    finally {
+        Remove-Item -LiteralPath $responseFile -Force
+    }
 }
 
 function Test-AzCommand {
@@ -234,27 +240,43 @@ function Invoke-ArmRequest {
     .SYNOPSIS
         Sends one ARM request through az rest. The body, if any, travels in a temp file.
     .OUTPUTS
-        Parsed JSON response, or $null when the response has no body.
+        Parsed JSON response, or $null when the response has no body or is discarded.
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)] [ValidateSet('get', 'put', 'post', 'patch', 'delete')] [string] $Method,
         [Parameter(Mandatory)] [string] $Url,
         [string] $Body,
-        [switch] $AllowFailure
+        [switch] $AllowFailure,
+        [switch] $DiscardResponse
     )
     $azArgs = @('rest', '--method', $Method, '--url', $Url)
     $tempFile = $null
+    $responseFile = $null
     try {
         if (-not [string]::IsNullOrEmpty($Body)) {
             $tempFile = New-KitTempFile -Content $Body
             $azArgs += @('--body', ('@{0}' -f $tempFile), '--headers', 'Content-Type=application/json')
         }
-        return (Invoke-AzJson -ArgumentList $azArgs -AllowFailure:$AllowFailure)
+        # Avoid az rest decoding and printing BOM-prefixed JSON using the console code page.
+        $responseFile = New-KitTempFile -Content ''
+        $azArgs += @('--output-file', $responseFile, '--output', 'none')
+        $null = Invoke-Az -ArgumentList $azArgs -AllowFailure:$AllowFailure
+        if ($LASTEXITCODE -ne 0 -or $DiscardResponse) {
+            return $null
+        }
+        $response = [System.IO.File]::ReadAllText($responseFile, [System.Text.Encoding]::UTF8)
+        if ([string]::IsNullOrWhiteSpace($response)) {
+            return $null
+        }
+        return ($response | ConvertFrom-Json -ErrorAction Stop)
     }
     finally {
         if ($null -ne $tempFile -and (Test-Path -LiteralPath $tempFile)) {
             Remove-Item -LiteralPath $tempFile -Force -ErrorAction SilentlyContinue
+        }
+        if ($null -ne $responseFile -and (Test-Path -LiteralPath $responseFile)) {
+            Remove-Item -LiteralPath $responseFile -Force
         }
     }
 }
@@ -337,7 +359,7 @@ function Invoke-ApimManifest {
         }
 
         Write-Info ("apply {0}" -f $item.name)
-        $null = Invoke-ArmRequest -Method put -Url $url -Body $body -AllowFailure
+        $null = Invoke-ArmRequest -Method put -Url $url -Body $body -AllowFailure -DiscardResponse
         $ok = ($LASTEXITCODE -eq 0)
         if ($ok -and -not $noWait) {
             # Some PUTs are accepted asynchronously. Confirm the entity is readable before moving on.

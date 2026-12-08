@@ -95,6 +95,8 @@ Copy-Item ./class.config.sample.json ./class.config.json
 | `loadtest/locustfile.py` | The paced CPU load used by Azure Load Testing |
 | `payloads/` | Declarative manifests and policies applied to the gateways |
 
+If a reset previously stopped with an Azure CLI `Unexpected UTF-8 BOM` or `UnicodeEncodeError` while applying a policy, the policy request may already have succeeded. With the updated shared module, rerun the reset to finish the remaining steps. Manifest updates do not parse the unused response body, which can be XML for policies; failed requests still stop the reset. `-IncludeLabs45` also removes the seat's Lab 4 and Lab 5 resources as described above.
+
 ## Dry run with the instructor seat
 
 ```powershell

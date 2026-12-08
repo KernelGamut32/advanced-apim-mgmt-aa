@@ -16,6 +16,15 @@
 Set-Variable -Name ArmBase -Value 'https://management.azure.com' -Option Constant -Scope Script
 Set-Variable -Name ApimApiVersion -Value '2024-05-01' -Option Constant -Scope Script
 
+# Some ARM responses (notably API Management policy endpoints) start with a UTF-8
+# byte order mark. When az falls back to printing such a response as plain text,
+# Python crashes with UnicodeEncodeError on consoles whose code page cannot encode
+# U+FEFF (for example cp1252), which turns a successful request into a failure.
+# Forcing UTF-8 for Python I/O keeps az alive in that case.
+if ([string]::IsNullOrEmpty($env:PYTHONIOENCODING)) {
+    $env:PYTHONIOENCODING = 'utf-8'
+}
+
 function Write-Step {
     [CmdletBinding()]
     param([Parameter(Mandatory, Position = 0)] [string] $Message)
@@ -77,6 +86,9 @@ function Invoke-AzJson {
         return $null
     }
     $joined = ($text | Out-String).Trim()
+    # Strip a leading UTF-8 byte order mark that APIM policy responses carry.
+    # Depending on the console code page it surfaces as U+FEFF or as "ï»¿".
+    $joined = $joined -replace '^(\uFEFF|\u00EF\u00BB\u00BF)', ''
     if ([string]::IsNullOrWhiteSpace($joined)) {
         return $null
     }
@@ -108,8 +120,14 @@ function Test-AzResource {
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)] [string] $Url)
-    $null = & az rest --method get --url $Url --output none 2>$null
-    return ($LASTEXITCODE -eq 0)
+    $responseFile = New-KitTempFile -Content ''
+    try {
+        $null = & az rest --method get --url $Url --output-file $responseFile --output none 2>$null
+        return ($LASTEXITCODE -eq 0)
+    }
+    finally {
+        Remove-Item -LiteralPath $responseFile -Force
+    }
 }
 
 function Test-AzCommand {
@@ -234,27 +252,43 @@ function Invoke-ArmRequest {
     .SYNOPSIS
         Sends one ARM request through az rest. The body, if any, travels in a temp file.
     .OUTPUTS
-        Parsed JSON response, or $null when the response has no body.
+        Parsed JSON response, or $null when the response has no body or is discarded.
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)] [ValidateSet('get', 'put', 'post', 'patch', 'delete')] [string] $Method,
         [Parameter(Mandatory)] [string] $Url,
         [string] $Body,
-        [switch] $AllowFailure
+        [switch] $AllowFailure,
+        [switch] $DiscardResponse
     )
     $azArgs = @('rest', '--method', $Method, '--url', $Url)
     $tempFile = $null
+    $responseFile = $null
     try {
         if (-not [string]::IsNullOrEmpty($Body)) {
             $tempFile = New-KitTempFile -Content $Body
             $azArgs += @('--body', ('@{0}' -f $tempFile), '--headers', 'Content-Type=application/json')
         }
-        return (Invoke-AzJson -ArgumentList $azArgs -AllowFailure:$AllowFailure)
+        # Avoid az rest decoding and printing BOM-prefixed JSON using the console code page.
+        $responseFile = New-KitTempFile -Content ''
+        $azArgs += @('--output-file', $responseFile, '--output', 'none')
+        $null = Invoke-Az -ArgumentList $azArgs -AllowFailure:$AllowFailure
+        if ($LASTEXITCODE -ne 0 -or $DiscardResponse) {
+            return $null
+        }
+        $response = [System.IO.File]::ReadAllText($responseFile, [System.Text.Encoding]::UTF8)
+        if ([string]::IsNullOrWhiteSpace($response)) {
+            return $null
+        }
+        return ($response | ConvertFrom-Json -ErrorAction Stop)
     }
     finally {
         if ($null -ne $tempFile -and (Test-Path -LiteralPath $tempFile)) {
             Remove-Item -LiteralPath $tempFile -Force -ErrorAction SilentlyContinue
+        }
+        if ($null -ne $responseFile -and (Test-Path -LiteralPath $responseFile)) {
+            Remove-Item -LiteralPath $responseFile -Force
         }
     }
 }
@@ -337,7 +371,7 @@ function Invoke-ApimManifest {
         }
 
         Write-Info ("apply {0}" -f $item.name)
-        $null = Invoke-ArmRequest -Method put -Url $url -Body $body -AllowFailure
+        $null = Invoke-ArmRequest -Method put -Url $url -Body $body -AllowFailure -DiscardResponse
         $ok = ($LASTEXITCODE -eq 0)
         if ($ok -and -not $noWait) {
             # Some PUTs are accepted asynchronously. Confirm the entity is readable before moving on.
