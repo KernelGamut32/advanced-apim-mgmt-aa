@@ -28,12 +28,15 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'modules/ClassKit.psm1') -Force
 
 $plan = Get-ClassPlan -ConfigPath $ConfigPath
-$null = Assert-AzSession -SubscriptionId $plan.SubscriptionId
+$account = Assert-AzSession -SubscriptionId $plan.SubscriptionId
 
 foreach ($pod in $plan.Pods) {
     Write-Step ("{0}: {1}" -f $pod.Id, $pod.Apim)
-    $units = Invoke-AzTsv @('apim', 'show', '--name', $pod.Apim, '--resource-group', $pod.ResourceGroup, '--query', 'sku.capacity')
-    $state = Invoke-AzTsv @('apim', 'show', '--name', $pod.Apim, '--resource-group', $pod.ResourceGroup, '--query', 'provisioningState')
+    $apimId = Get-ResourceId -SubscriptionId $account.id -ResourceGroup $pod.ResourceGroup -Provider 'Microsoft.ApiManagement/service' -Name $pod.Apim
+    $url = 'https://management.azure.com{0}?api-version=2024-05-01' -f $apimId
+    $gateway = Invoke-ArmRequest -Method get -Url $url
+    $units = $gateway.sku.capacity
+    $state = $gateway.properties.provisioningState
     $autoscale = @(Invoke-AzJson @('monitor', 'autoscale', 'list', '--resource-group', $pod.ResourceGroup))
     # Only this pod's gateway: in single resource group mode the group holds every pod's settings.
     $autoscaleNames = @($autoscale | Where-Object { $null -ne $_ -and [string]$_.targetResourceUri -like ('*/{0}' -f $pod.Apim) } | ForEach-Object { [string]$_.name })
@@ -52,8 +55,7 @@ foreach ($pod in $plan.Pods) {
             Write-Good 'already at 2 units or more'
             continue
         }
-        Invoke-Az @('apim', 'update', '--name', $pod.Apim, '--resource-group', $pod.ResourceGroup, '--sku-capacity', '2', '--no-wait', '--output', 'none')
-        Write-Good 'scale to 2 units requested (allow 15 minutes or longer)'
+        $capacity = 2
     }
 
     if ($Action -eq 'Close') {
@@ -65,7 +67,14 @@ foreach ($pod in $plan.Pods) {
             Write-Good 'already at 1 unit'
             continue
         }
-        Invoke-Az @('apim', 'update', '--name', $pod.Apim, '--resource-group', $pod.ResourceGroup, '--sku-capacity', '1', '--no-wait', '--output', 'none')
-        Write-Good 'scale to 1 unit requested. Run -Action Status later to confirm it completed.'
+        $capacity = 1
     }
+
+    $update = @{ sku = @{ name = $gateway.sku.name; capacity = $capacity } }
+    # APIM can reset custom TLS and protocol settings omitted from a PATCH.
+    if ($null -ne $gateway.properties.customProperties) {
+        $update.properties = @{ customProperties = $gateway.properties.customProperties }
+    }
+    $null = Invoke-ArmRequest -Method patch -Url $url -Body ($update | ConvertTo-Json -Depth 4 -Compress)
+    Write-Good ("scale to {0} unit(s) requested. Allow 15 minutes or longer; run -Action Status to confirm." -f $capacity)
 }
